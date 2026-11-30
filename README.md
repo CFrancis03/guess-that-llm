@@ -17,7 +17,7 @@ Knowing which model wrote a text helps check whether a service runs the model it
 
 ## 3. Data
 
-**Source:** [Name That LLM](https://www.kaggle.com/competitions/name-that-llm) on Kaggle, `train.csv` only (the test labels are hidden): 2,699 passages, 150 prompts, 150 passages per model (149 for `claude-fable-5`). License: CC BY-SA 4.0. The data is not committed.
+**Source:** [Name That LLM](https://www.kaggle.com/competitions/name-that-llm) on Kaggle, `train.csv` only (the test labels are hidden): 2,699 passages, 150 prompts, 150 passages per model (149 for `claude-fable-5`). License: CC BY-SA 4.0. The competition rules allow use in a course project: the data is released under CC BY-SA 4.0, which lets anyone use and adapt it for any purpose, including coursework, as long as the source is credited (done here and under "Data source"). The data is not committed.
 
 **Split:** by `prompt_id` with a fixed seed (`nll_data.py`): 100 / 25 / 25 prompts = 1,799 / 450 / 450 passages. All answers to a prompt stay in one split, so the model is always tested on new prompts. I choose on validation and use test once.
 
