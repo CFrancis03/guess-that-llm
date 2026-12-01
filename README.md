@@ -83,21 +83,27 @@ Main metric: **balanced accuracy**, because every model should count equally and
 
 ### Results
 
-Balanced accuracy; Level 1 is the mean ± standard deviation over seeds 0, 1, 2. Every number comes from the files listed in `results/` (`python summarize_results.py level1_mlp level1_bilstm` prints them).
+Balanced accuracy; Levels 1 and 2 are the mean ± standard deviation over seeds 0, 1, 2. Every number comes from the files listed in `results/` (`python summarize_results.py level1_mlp level1_bilstm level2_Qwen3-0.6B-Base_final level2_distilroberta-base_final` prints them).
 
 | Level | Model | Validation | Test | Results files |
 |---|---|---:|---:|---|
 | 0 | TF-IDF char n-grams + logistic regression | 0.264 | 0.298 | `level0_name_that_llm_{val,test}.json` |
 | 1 | **MLP on TF-IDF char n-grams** | **0.276 ± 0.007** | **0.300 ± 0.003** | `level1_mlp_seed{0,1,2}_{val,test}.json` |
 | 1 | BiLSTM on word + punctuation tokens | 0.201 ± 0.007 | 0.191 ± 0.005 | `level1_bilstm_seed{0,1,2}_{val,test}.json` |
+| 2 | **Qwen3-0.6B-Base + LoRA** | **0.310 ± 0.007** | **0.350 ± 0.028** | `level2_Qwen3-0.6B-Base_final_seed{0,1,2}_{val,test}.json` |
+| 2 | DistilRoBERTa, full fine-tune | 0.283 ± 0.010 | 0.279 ± 0.002 | `level2_distilroberta-base_final_seed{0,1,2}_{val,test}.json` |
 
 | Level | Model | Lab accuracy (val / test) | Macro-F1 (val / test) |
 |---|---|---:|---:|
 | 0 | TF-IDF + logistic regression | 0.642 / 0.633 | 0.260 / 0.288 |
 | 1 | MLP | 0.642 / 0.644 | 0.271 / 0.291 |
 | 1 | BiLSTM | 0.556 / 0.560 | 0.161 / 0.153 |
+| 2 | Qwen3-0.6B-Base + LoRA | 0.676 / 0.696 | 0.303 / 0.341 |
+| 2 | DistilRoBERTa | 0.688 / 0.678 | 0.267 / 0.265 |
 
 The 95% bootstrap interval over prompts is about ±0.03 for one model (Level 0 validation: 0.264 [0.231, 0.300]; MLP seed 0 validation: 0.282 [0.251, 0.313]), so Level 0 and the MLP are within noise of each other.
+
+**Level 2 (for the presentation).** I fine-tuned Qwen3-0.6B-Base with LoRA (base frozen; adapters and a new classification head trained; learning rate 2e-4, 3 epochs) and, for comparison, DistilRoBERTa in full. Qwen is the best model so far: +0.034 over the MLP on validation and +0.050 on test, although the bootstrap intervals still overlap, and below the 0.38 I expected. DistilRoBERTa only ties Level 1. Settings, the comparison and the error analysis are in section 8.
 
 *Note on the run:* I ran the final setting twice with the same seeds and no change in settings, because the first run did not keep its files. GPU training is not bit-exact, so the first run printed slightly different numbers (MLP 0.270 / 0.296, BiLSTM 0.199 / 0.182 on validation / test). The table uses the second run, whose files are committed.
 
