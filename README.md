@@ -2,7 +2,7 @@
 
 **Author:** Colton Francis · CSCI 490-B9 Deep Learning, NIU, Fall 2026
 
-**AI tool use:** Claude (claude.ai) helped draft this README and write the scripts. I chose the task, split, models and Level 3 question, and ran the scripts myself. *Progress report:* Claude Code wrote `level1_name_that_llm.py` (MLP and BiLSTM), `bootstrap.py`, `summarize_results.py`, `plot_curves.py` and `run_on_colab.ipynb`, and drafted section 7. I ran every experiment on Colab and checked the numbers in this README against the files in `results/`.
+**AI tool use:** Claude (claude.ai) helped draft this README and write the scripts. I chose the task, split, models and Level 3 question, and ran the scripts myself. *Progress report:* Claude Code wrote `level1_name_that_llm.py` (MLP and BiLSTM), `bootstrap.py`, `summarize_results.py`, `plot_curves.py` and `run_on_colab.ipynb`, and drafted section 7. *Presentation:* Claude Code wrote `level2_qwen_name_that_llm.py`, `level2_name_that_llm.py`, the Colab notebooks and the slide deck, and drafted section 8. I ran every experiment on Colab and checked the numbers in this README against the files in `results/`.
 
 ## 1. Task
 
@@ -134,6 +134,31 @@ The figure shows training and validation loss (left) and validation balanced acc
 - **Level 2:** a pretrained model, which already knows English and only has to learn the style differences — the thing the BiLSTM could not learn from 1,799 passages. Main model: **Qwen3-0.6B-Base fine-tuned with LoRA** (base frozen in fp16, adapters and classification head trained), with **DistilRoBERTa** (`level2_name_that_llm.py`, full fine-tune) as a smaller comparison. Both keep case and punctuation. Same protocol: learning rate and epochs chosen on validation, three seeds, test once.
 - **Level 3 question (sharpened by Level 1):** Level 1 shows the lab is easy (64%) and the model inside the lab is hard (28%), and that Claude passages are confused with GLM, the other em-dash family. *Which cues separate models inside one lab: punctuation, word choice or word order?* I will (1) measure the share of errors inside the right lab and the hardest sibling pairs, (2) compare a lab-then-model classifier with the flat one, and (3) run three ablations — remove punctuation, shuffle word order, keep only punctuation — both at test time only and retrained, reporting model-level and lab-level balanced accuracy with bootstrap intervals on validation.
 
+## 8. Level 2 (presentation)
+
+### Results
+
+Balanced accuracy, mean ± standard deviation over seeds 0, 1, 2 (`python summarize_results.py level2_Qwen3-0.6B-Base_final level2_distilroberta-base_final`).
+
+| Level | Model | Validation | Test | Right lab (val / test) | Results files |
+|---|---|---:|---:|---:|---|
+| 1 | MLP on TF-IDF (best Level 1) | 0.276 ± 0.007 | 0.300 ± 0.003 | 0.642 / 0.644 | `level1_mlp_seed{0,1,2}_{val,test}.json` |
+| 2 | **Qwen3-0.6B-Base + LoRA** | **0.310 ± 0.007** | **0.350 ± 0.028** | 0.676 / 0.696 | `level2_Qwen3-0.6B-Base_final_seed{0,1,2}_{val,test}.json` |
+| 2 | DistilRoBERTa, full fine-tune | 0.283 ± 0.010 | 0.279 ± 0.002 | 0.688 / 0.678 | `level2_distilroberta-base_final_seed{0,1,2}_{val,test}.json` |
+
+### What I built
+
+- **Qwen3-0.6B-Base + LoRA** (`level2_qwen_name_that_llm.py`): the pretrained base model is frozen in fp16; LoRA adapters (rank 16, alpha 32, dropout 0.05) on every linear layer and a new 18-way classification head are trained. AdamW, learning rate 2e-4, weight decay 0.01, batch 8, 3 epochs with 10% linear warm-up, at most 384 tokens. The tokenizer keeps case and punctuation.
+- **DistilRoBERTa** (`level2_name_that_llm.py`): full fine-tune, learning rate 5e-5, batch 16, 6 epochs, at most 384 tokens.
+- **Chosen on validation:** the epoch (Qwen: 3, 3, 3; DistilRoBERTa: 5, 6, 6). Before the final runs I checked each model once on validation with seed 0 (Qwen 0.313, DistilRoBERTa 0.278; `level2_*_seed0_val.json`). I did not try other learning rates.
+
+### How it compares
+
+- **Qwen is the best model so far on both splits:** +0.034 over the MLP on validation and +0.050 on test. The bootstrap intervals over prompts still overlap (validation: Qwen 0.270–0.352, MLP 0.246–0.312; test: Qwen 0.316–0.383, MLP 0.270–0.334; averaged over seeds), so the gain is likely but not certain. It is below the 0.38 I expected.
+- **DistilRoBERTa ties Level 1** (0.283 / 0.279), so pretraining alone is not enough: the larger pretrained model is what helps.
+- **The lab is still easier than the model:** Qwen names the right lab 68% of the time on validation, and 53% of its errors stay inside the right lab. The most frequent confusions on validation are siblings — `gemini-3.7-flash` → `gemini-3.8-flash` (23 of 75), `gpt-5.6-terra` → `gpt-5.6-luna` (22), `gemini-3.8-flash` → `gemini-3.7-flash` (22), `glm-5.3` → `glm-5.3-flash` (21) — and again `claude-fable-5` → `glm-5.3-flash` (19).
+- **Next:** every Qwen seed kept its last epoch (3 of 3), so more epochs may help; that is the first thing to try on validation. Qwen is also one of the 18 classes, which I will check in Level 3.
+
 ## How to run
 
 ```
@@ -147,9 +172,13 @@ python level1_name_that_llm.py --model mlp --seeds 0 1 2 --eval-test
 python level1_name_that_llm.py --model bilstm --seeds 0 1 2 --eval-test
 python summarize_results.py level1_mlp level1_bilstm
 python plot_curves.py level1_mlp 0
+pip install transformers peft   # on Colab also: pip uninstall -y torchao
+python level2_qwen_name_that_llm.py --seeds 0 1 2 --tag final --eval-test
+python level2_name_that_llm.py --seeds 0 1 2 --tag final --eval-test
+python summarize_results.py level2_Qwen3-0.6B-Base_final level2_distilroberta-base_final
 ```
 
-On Colab (T4 GPU), `run_on_colab.ipynb` runs all of this; each Level 1 run takes a few minutes.
+On Colab (T4 GPU), `run_on_colab.ipynb` runs all of this; each Level 1 run takes a few minutes. Level 2 needs a T4 GPU; each Qwen seed takes about 10 minutes.
 
 ## Data source
 

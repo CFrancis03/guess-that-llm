@@ -1,0 +1,39 @@
+{
+  "task": "name_that_llm",
+  "level": 2,
+  "model": "Qwen/Qwen3-0.6B-Base",
+  "split": "val",
+  "seeds": [
+    0
+  ],
+  "config": {
+    "model_name": "Qwen/Qwen3-0.6B-Base",
+    "seeds": [
+      0
+    ],
+    "epochs": 3,
+    "batch_size": 8,
+    "lr": 0.0002,
+    "weight_decay": 0.01,
+    "warmup": 0.1,
+    "max_len": 384,
+    "base_dtype": "fp16",
+    "lora_r": 16,
+    "lora_alpha": 32,
+    "lora_dropout": 0.05,
+    "eval_test": false,
+    "tag": ""
+  },
+  "balanced_accuracy_mean": 0.31333333333333335,
+  "balanced_accuracy_std": 0.0,
+  "accuracy_mean": 0.31333333333333335,
+  "accuracy_std": 0.0,
+  "macro_f1_mean": 0.30801491509589524,
+  "macro_f1_std": 0.0,
+  "lab_accuracy_mean": 0.68,
+  "lab_accuracy_std": 0.0,
+  "balanced_accuracy_ci95_mean_of_seeds": {
+    "ci_low": 0.2732777777777778,
+    "ci_high": 0.36000000000000004
+  }
+}
