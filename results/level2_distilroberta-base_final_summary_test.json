@@ -1,0 +1,39 @@
+{
+  "task": "name_that_llm",
+  "level": 2,
+  "model": "distilroberta-base",
+  "split": "test",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "config": {
+    "model_name": "distilroberta-base",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "epochs": 6,
+    "batch_size": 16,
+    "lr": 5e-05,
+    "weight_decay": 0.01,
+    "warmup": 0.1,
+    "max_len": 384,
+    "eval_test": true,
+    "tag": "final"
+  },
+  "balanced_accuracy_mean": 0.2792592592592593,
+  "balanced_accuracy_std": 0.0020951312035156835,
+  "accuracy_mean": 0.27925925925925926,
+  "accuracy_std": 0.0020951312035156835,
+  "macro_f1_mean": 0.2649081287865253,
+  "macro_f1_std": 0.0095335813099737,
+  "lab_accuracy_mean": 0.6777777777777777,
+  "lab_accuracy_std": 0.003628873693012094,
+  "balanced_accuracy_ci95_mean_of_seeds": {
+    "ci_low": 0.2422222222222222,
+    "ci_high": 0.31483333333333335
+  }
+}
