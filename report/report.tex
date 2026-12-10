@@ -1,0 +1,307 @@
+\documentclass[conference]{IEEEtran}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{amsmath}
+\usepackage{url}
+\usepackage{xcolor}
+\usepackage{adjustbox}
+\input{numbers}  % every result below is a macro generated from results/ by make_numbers.py
+
+\begin{document}
+
+\title{Name That LLM: Identifying Which Language Model Wrote a Passage}
+
+\author{\IEEEauthorblockN{Colton Francis}
+\IEEEauthorblockA{Department of Computer Science, Northern Illinois University, DeKalb, IL, USA\\
+CSCI 490-B9 Deep Learning, Fall 2026}}
+
+\maketitle
+
+\begin{abstract}
+Given one paragraph written by a large language model, can a classifier name which of 18 models wrote it?
+I use the \AllPassages{} passages of the Kaggle competition \emph{Name That LLM}, split by prompt so that
+every validation and test passage answers a prompt never seen in training.
+A character n-gram baseline reaches a balanced accuracy of \LzBAVal{} on validation and \LzBATest{} on test;
+guessing gives 0.056.
+Two neural models trained from scratch do not beat it: an MLP ties (\MlpBAmeanVal{} / \MlpBAmeanTest{})
+and a BiLSTM is worse (\LstmBAmeanVal{} / \LstmBAmeanTest{}).
+A pretrained Qwen3-0.6B model fine-tuned with LoRA is best (\QwenBAmeanVal{} / \QwenBAmeanTest{}).
+All models find the right lab far more often than the right model.
+Level~3 asks whether punctuation is what gives a model away.
+\input{abstract_level3}
+\end{abstract}
+
+\section{Introduction}
+Text written by large language models (LLMs) is everywhere, and it is useful to know which model wrote a
+given text: to check that a service runs the model it claims, and to trace where generated content came from.
+This project studies the question in its simplest form. The input is one passage of 40 to 250 words; the
+output is one of 18 models from six labs (Anthropic, OpenAI, Google, ZAI, Moonshot AI and Qwen).
+The task is hard for three reasons: the passages are short, every model answers the same prompts, and models
+from one lab write alike.
+
+I built four kinds of model. Level~0, TF-IDF on character n-grams with logistic regression, reaches a
+balanced accuracy of \LzBAVal{} on validation and \LzBATest{} on test, about five times the 0.056 of a random guess.
+Level~1, neural models trained from scratch, does not improve on it: an MLP on the same features ties
+(\MlpBAVal{} / \MlpBATest{}, mean $\pm$ sd over three seeds), and a BiLSTM over words is worse (\LstmBAVal{} / \LstmBATest{}).
+Level~2, a pretrained model, helps: Qwen3-0.6B with LoRA reaches \QwenBAVal{} on validation and \QwenBATest{} on test,
+while the smaller DistilRoBERTa only ties Level~1.
+Looking past the average, every model names the right lab about two times out of three and about half of
+all errors name a sibling of the true model.
+\input{intro_level3}
+
+\section{Related Work}
+\textbf{Authorship attribution.} Deciding who wrote a text from its style is an old problem. Stamatatos~\cite{stamatatos}
+surveys the methods and reports that character n-grams are among the most effective and robust features,
+because they capture punctuation, affixes and spelling habits at once. My Level~0 is exactly this kind of
+model, and my Level~3 asks how much of its signal is punctuation.
+
+\textbf{Attributing generated text.} Uchendu et al.~\cite{uchendu} extended authorship attribution to neural
+text generators: given a text, decide which of several generators (or a human) wrote it. They compared
+stylometric and neural classifiers on news-style text from generators of that time. My task has the same
+form but a harder label set: 18 current models, several of them close siblings from one lab, and no human class.
+
+\textbf{The competition.} The data come from the Kaggle competition \emph{Name That LLM}~\cite{kaggle}, whose test
+set consists of passages for prompts that do not appear in the training file and whose labels are hidden.
+I do not use the leaderboard; I build my own train, validation and test sets from the labelled file, with the
+same property that evaluation prompts are unseen.
+
+\textbf{Models.} DistilRoBERTa is a six-layer student of RoBERTa~\cite{roberta} trained with the distillation
+procedure of DistilBERT~\cite{distilbert}; I fine-tune all of its weights. Qwen3~\cite{qwen3} is a family of
+open-weight decoder-only language models from 0.6 to 235 billion parameters; I use the smallest base model.
+LoRA~\cite{lora} freezes a pretrained model and trains low-rank updates to its weight matrices, which is what
+lets me fine-tune a 0.6-billion-parameter model on a free GPU.
+The BiLSTM of Level~1 uses the LSTM cell of Hochreiter and Schmidhuber~\cite{lstm}.
+Unlike these papers, my contribution is not a new method but a controlled comparison on one small data set.
+
+\section{Data}
+\textbf{Source.} I use \texttt{train.csv} of the competition~\cite{kaggle}: \AllPassages{} passages answering 150
+prompts, released under CC BY-SA 4.0. Each row has an id, a prompt id, the text and the name of the model
+that wrote it. Every one of the 18 models answered every prompt once (one passage is missing for
+\texttt{claude-fable-5}). The data are not redistributed in my repository.
+
+\textbf{Split.} I split by prompt with a fixed seed: 100 prompts for training, 25 for validation and 25 for
+test, which gives \TrainPassages{}, \ValPassages{} and \TestPassages{} passages (Table~\ref{tab:data}). All
+answers to one prompt stay in one split. Otherwise a classifier could score well by recognising the topic of
+a prompt it has seen, instead of the style of the writer. The split is the same for every experiment.
+Each model has 100 training passages (99 for \texttt{claude-fable-5}) and 25 in each of validation and test.
+
+\begin{table}[t]
+\caption{Passages per lab and split, and punctuation on the training split:
+share of passages with an em dash, and marks per 100 words.}
+\label{tab:data}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.2pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Lab & Models & Train & Val & Test & with --- & --- & ; & , \\
+\midrule
+\DataRows
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Data check.} Every passage is a single paragraph without lists, headings or other formatting, so
+formatting cannot give a model away. The passages have \WordsPerPassage{} words on average.
+Punctuation, however, differs by lab (Table~\ref{tab:data}, training split only).
+\input{data_punct}
+
+\section{Methods}
+All models see only the text of a passage and predict one of the 18 model names. Settings are chosen on the
+validation set; the test set is scored once per final setting.
+
+\subsection{Level 0: character n-grams and logistic regression}
+The passage is lowercased and turned into TF-IDF features over character n-grams of length 2 to 5 that do
+not cross word boundaries (scikit-learn's \texttt{char\_wb} analyzer, sublinear term frequency, n-grams kept
+if they occur in at least two training passages), which gives \LtFullFeatures{} features. A multinomial
+logistic regression with $C = 10$ is fit on them. The model is deterministic, so it has no seeds.
+I fixed these settings once, before looking at the validation score, and did not tune them.
+
+\subsection{Level 1: two neural models trained from scratch}
+\textbf{MLP on TF-IDF.} The input is the same kind of TF-IDF vector, restricted to the 50{,}000 most frequent
+n-grams. The network is dropout 0.2, a linear layer to 256 units with ReLU, dropout 0.5 and a linear layer
+to 18 outputs: \MlpParams{} parameters, almost all in the first layer.
+
+\textbf{BiLSTM.} The passage is lowercased and split into words and punctuation marks, each mark being its
+own token. Tokens seen once in training become an unknown token, and a passage is cut at 300 tokens. The
+tokens pass through 100-dimensional embeddings learned from scratch, a bidirectional LSTM~\cite{lstm} with 128
+units per direction, max-pooling over the tokens, dropout 0.5 and a linear layer to 18 outputs:
+\LstmParams{} parameters, about one million of them embeddings.
+
+Both are trained with AdamW (learning rate $10^{-3}$, weight decay 0.01, batch size 64) on the cross-entropy
+loss for 30 epochs. After every epoch I compute the validation balanced accuracy and keep the weights of the
+best epoch (MLP: epochs \MlpEpochsVal{} for seeds 0, 1, 2; BiLSTM: \LstmEpochsVal{}). The other settings were
+fixed before the test run. Three more settings were tried afterwards on validation only, with seed 0, and
+none helped enough to matter: a hidden layer of 512 units (\MlpWideVal{}) or a learning rate of $3\times10^{-4}$
+(\MlpSlowVal{}) for the MLP against \MlpSeedZeroVal{} for the default, and 60 epochs for the BiLSTM
+(\LstmLongVal{}, best epoch \LstmLongEpoch{}) against \LstmSeedZeroVal{}.
+
+\subsection{Level 2: pretrained models}
+\textbf{Qwen3-0.6B with LoRA.} The base model Qwen3-0.6B-Base~\cite{qwen3} (28 transformer layers, about 0.6
+billion parameters) is loaded in half precision and frozen. A LoRA update~\cite{lora} of rank 16 ($\alpha = 32$,
+dropout 0.05) is added to every attention and feed-forward weight matrix, and a new linear layer maps the
+hidden state of the last token to 18 outputs. Only the LoRA matrices and this layer are trained: about 10
+million parameters by my count from the layer shapes, under 2\% of the model. The model's own tokenizer is
+used, which keeps case and punctuation; a passage is cut at 384 tokens. Training uses AdamW (learning rate
+$2\times10^{-4}$, weight decay 0.01, batch size 8, linear warm-up over the first 10\% of steps, then linear
+decay, gradient clipping at 1) for 3 epochs with mixed precision.
+
+\textbf{DistilRoBERTa.} For comparison I fine-tune all 82 million parameters of DistilRoBERTa~\cite{distilbert,roberta}
+with the same schedule, learning rate $5\times10^{-5}$, batch size 16 and 6 epochs.
+
+For both, the epoch is chosen on validation (Qwen: epochs \QwenEpochsVal{}; DistilRoBERTa: \DistilEpochsVal{}).
+I ran each model once on validation with seed 0 before the final runs (\QwenCheckVal{} and \DistilCheckVal{})
+and kept these first settings; no other learning rate or rank was tried.
+
+\section{Experiments and Results}
+\textbf{Metric.} The main metric is balanced accuracy, the mean over the 18 models of the share of each
+model's passages that are named correctly. A random guess gets $1/18 = 0.056$. I also report macro-F1 and
+\emph{lab accuracy}, the share of passages whose predicted model belongs to the right lab.
+
+\textbf{Protocol.} Levels~1 and~2 are run with seeds 0, 1 and 2, and I report the mean $\pm$ the standard
+deviation. Because the validation and test sets hold only 25 prompts each, I also report a 95\% bootstrap
+interval that resamples prompts (1{,}000 resamples), which measures how much a score depends on which prompts
+happen to be in a split. Level~0 runs on a CPU in about a minute. The neural models were trained on a free
+Google Colab T4 GPU: under a minute per seed for Level~1, one to two minutes for DistilRoBERTa and about ten
+minutes for Qwen.
+
+\begin{table*}[t]
+\caption{Balanced accuracy of all models. Levels 1 and 2: mean $\pm$ standard deviation over seeds 0, 1, 2.
+The 95\% interval resamples validation prompts (for Levels 1 and 2, the mean of the three per-seed intervals).}
+\label{tab:main}
+\centering
+\footnotesize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}cllccccc@{}}
+\toprule
+Level & Model & Trained param. & Validation & Test & 95\% interval (val.) & Lab acc.\ val.\,/\,test & Macro-F1 val.\,/\,test \\
+\midrule
+-- & Random guess & -- & 0.056 & 0.056 & -- & -- & -- \\
+0 & TF-IDF char n-grams + log.\ regression & -- & \LzBAVal & \LzBATest & [\LzLowVal, \LzHighVal] & \LzLabVal\,/\,\LzLabTest & \LzFoneVal\,/\,\LzFoneTest \\
+1 & MLP on TF-IDF & 12.8 M & \MlpBAVal & \MlpBATest & [\MlpLowVal, \MlpHighVal] & \MlpLabVal\,/\,\MlpLabTest & \MlpFoneVal\,/\,\MlpFoneTest \\
+1 & BiLSTM & 1.24 M & \LstmBAVal & \LstmBATest & [\LstmLowVal, \LstmHighVal] & \LstmLabVal\,/\,\LstmLabTest & \LstmFoneVal\,/\,\LstmFoneTest \\
+2 & DistilRoBERTa, full fine-tune & 82 M & \DistilBAVal & \DistilBATest & [\DistilLowVal, \DistilHighVal] & \DistilLabVal\,/\,\DistilLabTest & \DistilFoneVal\,/\,\DistilFoneTest \\
+2 & \textbf{Qwen3-0.6B + LoRA} & $\approx$10 M of 0.6 B & \textbf{\QwenBAVal} & \textbf{\QwenBATest} & [\QwenLowVal, \QwenHighVal] & \QwenLabVal\,/\,\QwenLabTest & \QwenFoneVal\,/\,\QwenFoneTest \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+\textbf{Main result.} Table~\ref{tab:main} lists all models. The MLP is \MlpOverLz{} above Level~0 on validation,
+far inside the bootstrap interval of either model, so the two tie: a hidden layer on top of the same features
+adds nothing. The BiLSTM is clearly worse. DistilRoBERTa ties Level~1. Qwen3-0.6B with LoRA is the best model
+on both splits, \QwenOverMlpVal{} over the MLP on validation and \QwenOverMlpTest{} on test. The gain is likely
+real but not certain: the validation intervals of Qwen and the MLP overlap, and the three Qwen seeds differ
+by more on test than on validation. In my proposal I expected 0.30 for Level~1 and 0.38 for Level~2 on
+validation; both fell short. Test scores are higher than validation scores for most models, which I read as
+the test prompts being slightly easier, not as a property of any model.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_curves_mlp.pdf}
+\caption{Level 1 MLP, seed 0. Left: training and validation loss. Right: validation balanced accuracy; the
+dashed line is Level 0 and the dotted line the kept epoch.}
+\label{fig:curves}
+\end{figure}
+
+\textbf{Training curves.} Fig.~\ref{fig:curves} shows why the MLP cannot do better. Its training loss falls to
+\MlpCurveFinalTrain{}, while its validation loss is lowest at epoch \MlpCurveBestLossEpoch{} (\MlpCurveBestLoss{})
+and then rises to \MlpCurveFinalValLoss{}: with 12.8 million parameters and \TrainPassages{} passages the network
+memorises the training set. Validation balanced accuracy reaches the level of Level~0 after a few epochs and
+only fluctuates afterwards (kept epoch: \MlpCurveKeptEpoch{}).
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_confusion_qwen.pdf}
+\caption{Confusion matrix of Qwen3-0.6B + LoRA on validation, three seeds summed, each row normalised.
+The outlined blocks are the labs.}
+\label{fig:confusion}
+\end{figure}
+
+\textbf{Past the average: the lab is easy, the model is hard.} All models name the right lab far more often
+than the right model: Level~0 \LzLabPctVal{}, the MLP \MlpLabPctVal{} and Qwen \QwenLabPctVal{} on validation.
+Of the wrong answers, \LzWithinVal{} (Level~0), \MlpWithinVal{} (MLP) and \QwenWithinVal{} (Qwen) name a sibling
+from the right lab; if errors were spread evenly over the 17 wrong models this share would be about 18\%.
+Fig.~\ref{fig:confusion} shows it for Qwen: most of the mass off the diagonal lies inside the lab blocks.
+Its most frequent confusions are \QwenValTopConf{}.
+Recall per model ranges from \QwenValRecallMin{} for \QwenValRecallMinName{} to \QwenValRecallMax{} for \QwenValRecallMaxName{}.
+One confusion crosses labs: \texttt{claude-fable-5} is predicted as one of the two GLM models
+\MlpValFableToGlm{} of \MlpValPerModel{} times by the MLP and \QwenValFableToGlm{} of \QwenValPerModel{} times by Qwen.
+Claude and GLM are the two families that use em dashes most (Table~\ref{tab:data}), which suggests that the
+classifiers lean on punctuation. Level~3 tests this.
+
+\begin{table*}[t]
+\caption{Level 3: balanced accuracy of the Level 0 model when the input text is changed. $\Delta$: difference
+to the full text with a paired 95\% bootstrap interval over prompts. Model\,$|$\,lab: share of passages with
+the right model among those with the right lab (validation).}
+\label{tab:level3}
+\centering
+\footnotesize
+\begin{adjustbox}{max width=\textwidth}
+\begin{tabular}{@{}llcccccc@{}}
+\toprule
+Text & Mode & Validation & $\Delta$ validation & Test & $\Delta$ test & Lab acc. (val.) & Model\,$|$\,lab (val.) \\
+\midrule
+Full (= Level 0) & -- & \LtFullBAVal{} \LtFullCIVal & -- & \LtFullBATest{} \LtFullCITest & -- & \LtFullLabVal & \LtFullGivenVal \\
+No punctuation & retrained & \LtNoPunctReBAVal{} \LtNoPunctReCIVal & \LtNoPunctReDVal{} \LtNoPunctReDCIVal & \LtNoPunctReBATest{} \LtNoPunctReCITest & \LtNoPunctReDTest{} \LtNoPunctReDCITest & \LtNoPunctReLabVal & \LtNoPunctReGivenVal \\
+No punctuation & test time only & \LtNoPunctTTBAVal{} \LtNoPunctTTCIVal & \LtNoPunctTTDVal{} \LtNoPunctTTDCIVal & \LtNoPunctTTBATest{} \LtNoPunctTTCITest & \LtNoPunctTTDTest{} \LtNoPunctTTDCITest & \LtNoPunctTTLabVal & \LtNoPunctTTGivenVal \\
+Punctuation only & retrained & \LtPunctReBAVal{} \LtPunctReCIVal & \LtPunctReDVal{} \LtPunctReDCIVal & \LtPunctReBATest{} \LtPunctReCITest & \LtPunctReDTest{} \LtPunctReDCITest & \LtPunctReLabVal & \LtPunctReGivenVal \\
+Punctuation only & test time only & \LtPunctTTBAVal{} \LtPunctTTCIVal & \LtPunctTTDVal{} \LtPunctTTDCIVal & \LtPunctTTBATest{} \LtPunctTTCITest & \LtPunctTTDTest{} \LtPunctTTDCITest & \LtPunctTTLabVal & \LtPunctTTGivenVal \\
+\bottomrule
+\end{tabular}
+\end{adjustbox}
+\end{table*}
+
+\section{Level 3: Is Punctuation What Gives a Model Away?}
+\textbf{Question.} How much of the signal that identifies the model is in its punctuation?
+My proposal asked which of three cues matters: punctuation, word choice or word order. I narrowed it to
+punctuation for two reasons. A Level~3 question should be one comparison, and the word-order part cannot be
+measured with Level~0 at all: its n-grams never cross a word boundary, so shuffling the words of a passage
+leaves its features unchanged.
+
+\textbf{Why it is worth asking.} If punctuation carried most of the signal, attribution would be fragile:
+deleting or normalising punctuation, which any text pipeline can do, would defeat it, and the Claude--GLM
+confusion above would be an artefact of typography, not of writing. If it carries little, the classifiers
+identify models by their words, which is harder to hide.
+
+\textbf{Setup.} I keep the Level~0 pipeline and the split fixed and change one thing, the text the model sees:
+(i)~\emph{full}, the passage as written; (ii)~\emph{no punctuation}, every character that is not a letter,
+digit or space replaced by a space; (iii)~\emph{punctuation only}, every word replaced by the letter
+\texttt{x}, so that ``\texttt{Here, atomic lattices collapse.}'' becomes ``\texttt{x, x x x.}''. Retraining gives \LtFullFeatures{}, \LtNoPunctReFeatures{} and \LtPunctReFeatures{} n-gram features for the three variants.
+As the feedback on my proposal asked, each variant is run in two ways. \emph{Retrained}: training, validation
+and test passages are all changed, which measures how much signal is left without the cue.
+\emph{Test time only}: the model trained on full text is given changed passages, which measures how much the
+trained model relies on the cue. Level~0 is deterministic, so instead of seeds I report bootstrap intervals
+over prompts, and for the difference to the full text a paired interval that resamples the same prompts for
+both settings. Nothing is tuned; each setting is scored on validation and on test once.
+
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{fig_level3.pdf}
+\caption{Level 3: balanced accuracy by input text, with 95\% bootstrap intervals over prompts.}
+\label{fig:level3}
+\end{figure}
+
+\input{level3_findings}
+
+\section{Discussion and Conclusion}
+\input{discussion}
+
+\begin{thebibliography}{9}
+\bibitem{kaggle} ``Name That LLM,'' Kaggle competition, 2026. [Online]. Available: \url{https://www.kaggle.com/competitions/name-that-llm}
+\bibitem{stamatatos} E. Stamatatos, ``A survey of modern authorship attribution methods,'' \emph{J. Amer. Soc. Inf. Sci. Technol.}, vol. 60, no. 3, pp. 538--556, 2009.
+\bibitem{uchendu} A. Uchendu, T. Le, K. Shu, and D. Lee, ``Authorship attribution for neural text generation,'' in \emph{Proc. Conf. Empirical Methods in Natural Language Processing (EMNLP)}, 2020.
+\bibitem{distilbert} V. Sanh, L. Debut, J. Chaumond, and T. Wolf, ``DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter,'' arXiv:1910.01108, 2019.
+\bibitem{roberta} Y. Liu \emph{et al.}, ``RoBERTa: A robustly optimized BERT pretraining approach,'' arXiv:1907.11692, 2019.
+\bibitem{qwen3} A. Yang \emph{et al.}, ``Qwen3 technical report,'' arXiv:2505.09388, 2025.
+\bibitem{lora} E. J. Hu \emph{et al.}, ``LoRA: Low-rank adaptation of large language models,'' in \emph{Proc. Int. Conf. Learning Representations (ICLR)}, 2022.
+\bibitem{lstm} S. Hochreiter and J. Schmidhuber, ``Long short-term memory,'' \emph{Neural Computation}, vol. 9, no. 8, pp. 1735--1780, 1997.
+\end{thebibliography}
+
+\section*{AI Tool Use}
+\input{ai_note}
+
+\end{document}

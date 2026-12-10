@@ -1,0 +1,28 @@
+\textbf{What worked.} Character n-grams with a linear model are a strong baseline for this task, as the
+authorship-attribution literature predicts~\cite{stamatatos}, and a pretrained model with 0.6 billion parameters
+improves on it while training only about 2\% of its weights for ten minutes on a free GPU. I think it helps
+because it starts with a model of English and only has to learn the differences between writers, and because,
+unlike Level~0, it can use word order and context.
+
+\textbf{What did not work.} More capacity on the same features did not help: the MLP memorises the
+training passages (Fig.~\ref{fig:curves}) and ties logistic regression, with or without a wider layer or a lower
+learning rate. Learning word embeddings from scratch on \TrainPassages{} passages did not work either; the
+BiLSTM is the weakest model, and training it twice as long gained little. Pretraining alone was not enough:
+DistilRoBERTa ties Level~1. Neither level reached the score I expected in my proposal.
+
+\textbf{Limits.} (1)~The data set is small: 100 passages per model for training, and 25 prompts each for
+validation and test, so a single score moves by about $\pm 0.03$ to $\pm 0.04$ with the choice of prompts and
+several of my comparisons are within that noise. (2)~There is one split; cross-validation over prompts would
+give tighter estimates. (3)~Level~2 was not tuned: I ran one setting per model, and every Qwen seed kept its
+last epoch, so its score is probably a lower bound for this model. (4)~The settings of Level~1 other than the
+epoch were defaults, and its final setting was run twice with the same seeds because the first run did not
+save its files, so its test set was scored twice with identical settings; the numbers reported are from the
+second run. (5)~Level~3 uses only the Level~0 model; a model that reads sequences may use punctuation
+differently. (6)~Qwen is both my best classifier's base model and the lab of one of the 18 classes, and I did
+not test whether that helps it. (7)~I take the labels as correct and did not read errors by hand.
+
+\textbf{Conclusion.} Naming the lab behind a passage is fairly easy; naming the exact model is hard, and the
+errors are mostly between siblings from one lab. A pretrained model is the only thing that moved the score,
+by a few points. \input{conclusion_level3}
+Next I would train Qwen for more epochs and try larger models from the same family, use cross-validation over
+prompts, and repeat the Level~3 comparison with a sequence model, where shuffling word order can also be tested.
