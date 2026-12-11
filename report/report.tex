@@ -44,8 +44,8 @@ from one lab write alike.
 I built four kinds of model. Level~0, TF-IDF on character n-grams with logistic regression, reaches a
 balanced accuracy of \LzBAVal{} on validation and \LzBATest{} on test, about five times the 0.056 of a random guess.
 Level~1, neural models trained from scratch, does not improve on it: an MLP on the same features ties
-(\MlpBAVal{} / \MlpBATest{}, mean $\pm$ sd over three seeds), and a BiLSTM over words is worse (\LstmBAVal{} / \LstmBATest{}).
-Level~2, a pretrained model, helps: Qwen3-0.6B with LoRA reaches \QwenBAVal{} on validation and \QwenBATest{} on test,
+(\MlpBAmeanVal{} / \MlpBAmeanTest{}, means over three seeds), and a BiLSTM over words is worse (\LstmBAmeanVal{} / \LstmBAmeanTest{}).
+Level~2, a pretrained model, helps: Qwen3-0.6B with LoRA reaches \QwenBAmeanVal{} on validation and \QwenBAmeanTest{} on test,
 while the smaller DistilRoBERTa only ties Level~1.
 Looking past the average, the three best models name the right lab about two times out of three, and about
 half of their errors name a sibling of the true model.
@@ -192,13 +192,13 @@ Level & Model & Trained param. & Validation & Test & 95\% interval (val.) & Lab 
 \end{table*}
 
 \textbf{Main result.} Table~\ref{tab:main} lists all models. The MLP is \MlpOverLz{} above Level~0 on validation,
-far inside the bootstrap interval of either model, so the two tie: a hidden layer on top of the same features
+far inside the bootstrap interval of either model, so the two tie on this split: a hidden layer on top of the same features
 adds nothing. The BiLSTM is clearly worse. DistilRoBERTa ties Level~1. Qwen3-0.6B with LoRA is the best model
 on both splits, \QwenOverMlpVal{} over the MLP on validation and \QwenOverMlpTest{} on test. The gain is likely
 real but not certain: the validation intervals of Qwen and the MLP overlap, and the three Qwen seeds differ
 by more on test than on validation. In my proposal I expected 0.30 for Level~1 and 0.38 for Level~2 on
-validation; both fell short. Test scores are higher than validation scores for Level~0, the MLP and Qwen, which I read as
-the test prompts being slightly easier for these models, not as a sign that they generalise better than measured.
+validation; both fell short. Test scores are higher than validation scores for Level~0, the MLP and Qwen; with 25 prompts per split I read
+this as chance.
 
 \begin{figure}[t]
 \centering
@@ -223,7 +223,9 @@ The outlined blocks are the labs.}
 \end{figure}
 
 \textbf{Past the average: the lab is easy, the model is hard.} All models name the right lab far more often
-than the right model: Level~0 \LzLabPctVal{}, the MLP \MlpLabPctVal{} and Qwen \QwenLabPctVal{} on validation.
+than the right model: Level~0 \LzLabPctVal{}, the MLP \MlpLabPctVal{} and Qwen \QwenLabPctVal{} on validation. For comparison, always
+predicting a model of one of the two largest labs would name the right lab for 125 of the \ValPassages{}
+passages, or 28\%.
 Of the wrong answers, \LzWithinVal{} (Level~0), \MlpWithinVal{} (MLP) and \QwenWithinVal{} (Qwen) name a sibling
 from the right lab; if errors were spread evenly over the 17 wrong models this share would be about 18\%.
 Fig.~\ref{fig:confusion} shows it for Qwen: most of the mass off the diagonal lies inside the lab blocks.
@@ -263,10 +265,8 @@ punctuation for two reasons. A Level~3 question should be one comparison, and th
 measured with Level~0 at all: its n-grams never cross a word boundary, so shuffling the words of a passage
 leaves its features unchanged.
 
-\textbf{Why it is worth asking.} If punctuation carried most of the signal, attribution would be fragile:
-deleting or normalising punctuation, which any text pipeline can do, would defeat it, and the Claude--GLM
-confusion above would be an artefact of typography, not of writing. If it carries little, the classifiers
-identify models by their words, which is harder to hide.
+\textbf{Why it is worth asking.} If punctuation carried most of the signal, attribution would be fragile, because any text pipeline can delete
+or normalise punctuation, and the Claude--GLM confusion above would be an artefact of typography.
 
 \textbf{Setup.} I keep the Level~0 pipeline and the split fixed and change one thing, the text the model sees:
 (i)~\emph{full}, the passage as written; (ii)~\emph{no punctuation}, every character that is not a letter,

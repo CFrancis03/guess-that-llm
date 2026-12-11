@@ -12,9 +12,9 @@ DistilRoBERTa ties Level~1.
 
 \textbf{Limits.} (1)~The data set is small: 100 passages per model for training, and 25 prompts each for
 validation and test, so a single score moves by about $\pm 0.03$ to $\pm 0.04$ with the choice of prompts and
-several of my comparisons are within that noise. (2)~There is one split; cross-validation over prompts would
-give tighter estimates. (3)~Level~2 was not tuned: I ran one setting per model, and every Qwen seed kept its
-last epoch, so its score is probably a lower bound for this model. (4)~The settings of Level~1 other than the
+several of my comparisons are within that noise. I did not save per-passage predictions for Levels~0 to~2, so I
+cannot put a paired interval on the differences between models, as I do in Level~3. (2)~There is one split; cross-validation over prompts would
+give tighter estimates. (3)~Level~2 was not tuned: I ran one setting per model, and all three Qwen runs kept the last epoch, so a longer training schedule is worth testing. (4)~The settings of Level~1 other than the
 epoch were defaults, and its final setting was run twice with the same seeds because the first run did not
 save its files, so its test set was scored twice with identical settings; the numbers reported are from the
 second run. (5)~The clean Level~3 comparison uses only the Level~0 model; the Qwen measurement is at test time only and

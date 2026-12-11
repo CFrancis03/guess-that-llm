@@ -9,22 +9,22 @@ labs in Table~\ref{tab:data}.
 
 \emph{But the classifier does not need it.} Retrained without punctuation, the model scores \LtNoPunctReBAVal{}
 on validation, a change of \LtNoPunctReDVal{} whose interval \LtNoPunctReDCIVal{} includes zero, and
-\LtNoPunctReBATest{} on test, a change of \LtNoPunctReDTest{} \LtNoPunctReDCITest{}. The words carry almost
-everything the punctuation carries. The model trained on full text relies on punctuation only a little: when
+\LtNoPunctReBATest{} on test, a change of \LtNoPunctReDTest{} \LtNoPunctReDCITest{}. The rest of the text carries almost everything the punctuation carries. The model trained on full text relies on punctuation only a little: when
 punctuation is removed at test time its score changes by \LtNoPunctTTDVal{} \LtNoPunctTTDCIVal{} on validation and
 \LtNoPunctTTDTest{} \LtNoPunctTTDCITest{} on test. Given only punctuation at test time, it falls to
 \LtPunctTTBAVal{}, the level of a guess, and predicts \LtPunctTTTopModel{} for \LtPunctTTTopCount{} of the
-\ValPassages{} validation passages: its decisions rest on the words.
+\ValPassages{} validation passages: it cannot work from punctuation alone.
 
 \emph{Siblings.} Among the validation passages whose lab is right, the model is also right for
 \LtFullGivenVal{} with the full text, \LtNoPunctReGivenVal{} without punctuation and \LtPunctReGivenVal{} with
 punctuation only; guessing among the models of the right lab would give about \LtFullBaseVal{}. Punctuation
 therefore helps a little to tell siblings apart, but less than the words do.
 
-\emph{The Claude--GLM confusion is not typography.} The full-text model predicts a GLM model for
+\emph{The Claude--GLM confusion persists without punctuation.} The full-text model predicts a GLM model for
 \LtFullFableGlmVal{} of the \LtFablePassages{} \texttt{claude-fable-5} validation passages; retrained without
 punctuation it still does so for \LtNoPunctReFableGlmVal{} (test: \LtFullFableGlmTest{} and
-\LtNoPunctReFableGlmTest{}). My guess in Section~\ref{sec:results} that shared em dashes cause this confusion was wrong.
+\LtNoPunctReFableGlmTest{}). With only \LtFablePassages{} passages per split this is a small sample, but it does not support my guess in
+Section~\ref{sec:results} that shared em dashes cause this confusion.
 
 \emph{Word order.} As a check, I shuffled the words of every passage at test time: the scores are identical
 to the full text (\LtShufTTBAVal{} and \LtShufTTBATest{}), which confirms that Level~0, and with it the MLP,
@@ -41,9 +41,9 @@ which is normally the mark that ends the passage; both changes put a different t
 without punctuation or in random order is unlike anything the model saw in pretraining or fine-tuning. What
 the result does show is that the fine-tuned Qwen is brittle to changes that the n-gram model ignores.
 
-\textbf{Answer.} No: punctuation alone identifies the lab about half the time, but it is redundant with the
-words, and removing it costs between 0.00 and 0.04 in balanced accuracy, so what gives a model away to this
-classifier is mostly its choice of words.
+\textbf{Answer.} No: punctuation alone identifies the lab about half the time, but it is largely redundant with
+the rest of the text. Retrained without punctuation, the n-gram classifier keeps most of its accuracy
+(\LtNoPunctReDVal{} on validation, \LtNoPunctReDTest{} on test).
 
 \textbf{Limits.} The answer holds for one model family, character n-grams with a linear classifier, on one
 split with 25 validation and 25 test prompts; the two splits agree on the direction but not on whether the
