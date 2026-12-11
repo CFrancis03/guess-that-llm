@@ -8,6 +8,9 @@ input text keeps.
   no_punct   every punctuation character replaced by a space; words kept
   punct_only every word replaced by "x"; punctuation and spacing kept
              ("Here, atomic lattices collapse." -> "x, x x x.")
+  shuffled   the words of the passage in random order, punctuation still
+             attached to its word (test time only: a check that this model
+             cannot see word order, because its n-grams stay inside words)
 
 Each variant is run two ways (as the proposal feedback asked):
   retrained  train, validation and test all use the variant
@@ -25,6 +28,7 @@ and results/level3_summary.json.
 import json
 import os
 import re
+import zlib
 
 import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
@@ -39,10 +43,20 @@ from nll_data import lab_of, load_splits
 PUNCT = re.compile(r"[^\w\s]")   # anything that is not a letter, digit, underscore or space
 WORD = re.compile(r"\w+")
 
+
+
+def shuffle_words(s):
+    """Random word order; the order depends only on the passage, so it is reproducible."""
+    words = s.split()
+    np.random.default_rng(zlib.crc32(s.encode("utf-8"))).shuffle(words)
+    return " ".join(words)
+
+
 VARIANTS = {
     "full": lambda s: s,
     "no_punct": lambda s: re.sub(r"\s+", " ", PUNCT.sub(" ", s)).strip(),
     "punct_only": lambda s: WORD.sub("x", s),
+    "shuffled": shuffle_words,
 }
 
 
@@ -99,9 +113,12 @@ def main():
     full_pred = {k: full_model.predict(splits[k]["text"]) for k in ["val", "test"]}
     for variant, fn in VARIANTS.items():
         data = {k: v.assign(text=v["text"].map(fn)) for k, v in splits.items()}
-        retrained = full_model if variant == "full" else \
-            make_model().fit(data["train"]["text"], data["train"]["model"])
-        modes = [("retrained", retrained)] + ([] if variant == "full" else [("test_time", full_model)])
+        if variant == "shuffled":      # test time only
+            modes = [("test_time", full_model)]
+        else:
+            retrained = full_model if variant == "full" else \
+                make_model().fit(data["train"]["text"], data["train"]["model"])
+            modes = [("retrained", retrained)] + ([] if variant == "full" else [("test_time", full_model)])
         for mode, model in modes:
             for split in ["val", "test"]:
                 df = data[split]
