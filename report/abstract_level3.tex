@@ -1,2 +1,3 @@
-It is not: punctuation alone reaches \LtPunctReBAVal{} / \LtPunctReBATest{}, but removing it costs at most 0.04,
-so the classifier identifies models mostly by their words.
+It is not needed: punctuation alone reaches \LtPunctReBAVal{} / \LtPunctReBATest{}, but the n-gram classifier
+keeps most of its accuracy when retrained without punctuation (\LtNoPunctReDVal{} on validation,
+\LtNoPunctReDTest{} on test).

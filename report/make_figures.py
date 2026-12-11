@@ -29,7 +29,7 @@ def confusion():
     labels = ms[0]["labels"]
     C = np.sum([np.array(m["confusion_matrix"]) for m in ms], axis=0).astype(float)
     R = C / C.sum(1, keepdims=True)
-    fig, ax = plt.subplots(figsize=(3.4, 3.2))
+    fig, ax = plt.subplots(figsize=(3.4, 2.85))
     im = ax.imshow(R, cmap="Purples", vmin=0, vmax=0.6)
     ax.set_xticks(range(len(labels)), labels, rotation=90, fontsize=5.5)
     ax.set_yticks(range(len(labels)), labels, fontsize=5.5)
@@ -68,7 +68,7 @@ def level3():
     rows = [("full", "retrained", "full text"), ("no_punct", "retrained", "no punct.\nretrained"),
             ("no_punct", "test_time", "no punct.\ntest time"), ("punct_only", "retrained", "punct. only\nretrained"),
             ("punct_only", "test_time", "punct. only\ntest time")]
-    fig, ax = plt.subplots(figsize=(3.4, 1.7))
+    fig, ax = plt.subplots(figsize=(3.4, 1.5))
     x = np.arange(len(rows))
     for k, (split, color, off) in enumerate([("val", VAL, -0.19), ("test", TEST, 0.19)]):
         ms = [json.load(open(f"results/level3_{v}_{mo}_{split}.json")) for v, mo, _ in rows]

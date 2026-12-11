@@ -2,7 +2,7 @@
 
 **Author:** Colton Francis · CSCI 490-B9 Deep Learning, NIU, Fall 2026
 
-**AI tool use:** Claude (claude.ai) helped draft this README and write the scripts. I chose the task, split, models and Level 3 question, and ran the scripts myself. *Progress report:* Claude Code wrote `level1_name_that_llm.py` (MLP and BiLSTM), `bootstrap.py`, `summarize_results.py`, `plot_curves.py` and `run_on_colab.ipynb`, and drafted section 7. *Presentation:* Claude Code wrote `level2_qwen_name_that_llm.py`, `level2_name_that_llm.py`, the Colab notebooks and the slide deck, and drafted section 8. *Final report:* Claude Code wrote the Level 3 scripts (`level3_name_that_llm.py`, `level3_punct_stats.py`, `level3_qwen_name_that_llm.py`), the report scripts in `report/` and drafted `report.pdf` and section 9; I read and edited the text. I ran every experiment on Colab and checked the numbers in this README against the files in `results/`.
+**AI tool use:** Claude (claude.ai) helped draft this README and write the scripts. I chose the task, split, models and Level 3 question, and ran the scripts myself. *Progress report:* Claude Code wrote `level1_name_that_llm.py` (MLP and BiLSTM), `bootstrap.py`, `summarize_results.py`, `plot_curves.py` and `run_on_colab.ipynb`, and drafted section 7. *Presentation:* Claude Code wrote `level2_qwen_name_that_llm.py`, `level2_name_that_llm.py`, the Colab notebooks and the slide deck, and drafted section 8. *Final report:* Claude Code wrote the Level 3 scripts (`level3_name_that_llm.py`, `level3_punct_stats.py`, `level3_qwen_name_that_llm.py`), the report scripts in `report/` and drafted `report.pdf` and section 9; I read and edited the text, and asked ChatGPT (OpenAI) to review a draft of the report. I ran every experiment on Colab and checked the numbers in this README against the files in `results/`.
 
 ## 1. Task
 
@@ -200,9 +200,9 @@ Balanced accuracy; Levels 1 and 2 are the mean ± standard deviation over seeds 
 
 The three retrained models have 54,267, 41,091 and 483 features.
 
-**Answer.** No. Punctuation alone carries real signal (0.182 / 0.193 with only 483 features, and the right lab 52% of the time on validation), but it is redundant with the words: removing it costs between 0.00 and 0.04 in balanced accuracy. On validation that loss is within noise; on test it is small but its interval excludes zero. What gives a model away to this classifier is mostly its choice of words.
+**Answer.** No. Punctuation alone carries real signal (0.182 / 0.193 with only 483 features, and the right lab 52% of the time on validation), but it is redundant with the words: removing it costs between 0.00 and 0.04 in balanced accuracy. On validation that loss is within noise; on test it is small but its interval excludes zero. Retrained without punctuation, the classifier keeps most of its accuracy.
 
-**The Claude–GLM confusion is not typography.** In section 7 I guessed that `claude-fable-5` is mistaken for GLM because both use em dashes. Without punctuation the retrained model still predicts GLM for 11 of the 25 `claude-fable-5` validation passages (full text: 10), so that guess was wrong.
+**The Claude–GLM confusion persists without punctuation.** In section 7 I guessed that `claude-fable-5` is mistaken for GLM because both use em dashes. Without punctuation the retrained model still predicts GLM for 11 of the 25 `claude-fable-5` validation passages (full text: 10). With 25 passages this is a small sample, but it does not support that guess.
 
 **A sequence model reacts very differently (validation only).** I trained Qwen3-0.6B + LoRA again with the Level 2 settings (its weights had not been saved) and scored it on changed validation passages at test time; the test set was not used. Mean ± sd over seeds 0, 1, 2, from `results/level3_qwen_*.json` (`python level3_qwen_name_that_llm.py`):
 
