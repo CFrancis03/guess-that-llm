@@ -53,23 +53,25 @@ half of their errors name a sibling of the true model.
 
 \section{Related Work}
 \textbf{Authorship attribution.} Deciding who wrote a text from its style is an old problem. Stamatatos~\cite{stamatatos}
-surveys the methods and reports that character n-grams are among the most effective and robust features,
-because they capture punctuation, affixes and spelling habits at once. My Level~0 is exactly this kind of
+surveys the methods and describes character n-grams as a simple and very successful kind of feature: they
+capture word choice together with the use of punctuation and capitalisation, and they tolerate noisy text. My Level~0 is exactly this kind of
 model, and my Level~3 asks how much of its signal is punctuation.
 
 \textbf{Attributing generated text.} Uchendu et al.~\cite{uchendu} extended authorship attribution to neural
-text generators: given a text, decide which of several generators (or a human) wrote it. They compared
-stylometric and neural classifiers on news-style text from generators of that time. My task has the same
-form but a harder label set: 18 current models, several of them close siblings from one lab, and no human class.
+text generators: given a text and a set of candidate generators, decide which one produced it. They compared
+classical and neural classifiers on text from eight generators of that time and one human writer, and
+TuringBench~\cite{turingbench} later extended this to 19 generators. My task has the same form but a harder
+label set: 18 current models, several of them close siblings from one lab, and no human class.
 
 \textbf{The competition.} The data come from the Kaggle competition \emph{Name That LLM}~\cite{kaggle}, whose test
 set consists of passages for prompts that do not appear in the training file and whose labels are hidden.
 I do not use the leaderboard; I build my own train, validation and test sets from the labelled file, with the
 same property that evaluation prompts are unseen.
 
-\textbf{Models.} DistilRoBERTa is a six-layer student of RoBERTa~\cite{roberta} trained with the distillation
-procedure of DistilBERT~\cite{distilbert}; I fine-tune all of its weights. Qwen3~\cite{qwen3} is a family of
-open-weight decoder-only language models from 0.6 to 235 billion parameters; I use the smallest base model.
+\textbf{Models.} DistilRoBERTa~\cite{distilrobertacard} is a six-layer student of RoBERTa~\cite{roberta}
+trained with the distillation procedure of DistilBERT~\cite{distilbert}; I fine-tune all of its weights.
+Qwen3~\cite{qwen3} is a family of open-weight language models from 0.6 to 235 billion parameters; I use the
+smallest base model.
 LoRA~\cite{lora} freezes a pretrained model and trains low-rank updates to its weight matrices, which is what
 lets me fine-tune a 0.6-billion-parameter model on a free GPU.
 The BiLSTM of Level~1 uses the LSTM cell of Hochreiter and Schmidhuber~\cite{lstm}.
@@ -139,8 +141,8 @@ none helped enough to matter: a hidden layer of 512 units (\MlpWideVal{}) or a l
 (\LstmLongVal{}, best epoch \LstmLongEpoch{}) against \LstmSeedZeroVal{}.
 
 \subsection{Level 2: pretrained models}
-\textbf{Qwen3-0.6B with LoRA.} The base model Qwen3-0.6B-Base~\cite{qwen3} (28 transformer layers, about 0.6
-billion parameters) is loaded in half precision and frozen. A LoRA update~\cite{lora} of rank 16 ($\alpha = 32$,
+\textbf{Qwen3-0.6B with LoRA.} The base model Qwen3-0.6B-Base~\cite{qwen3,qwencard} (28 transformer layers,
+about 0.6 billion parameters) is loaded in half precision and frozen. A LoRA update~\cite{lora} of rank 16 ($\alpha = 32$,
 dropout 0.05) is added to every attention and feed-forward weight matrix, and a new linear layer maps the
 hidden state of the last token to 18 outputs. Only the LoRA matrices and this layer are trained: \QwenTrainable{}
 of \QwenTotal{} parameters, or \QwenTrainablePct{} of the model. The model's own tokenizer is
@@ -148,7 +150,7 @@ used, which keeps case and punctuation; a passage is cut at 384 tokens. Training
 $2\times10^{-4}$, weight decay 0.01, batch size 8, linear warm-up over the first 10\% of steps, then linear
 decay, gradient clipping at 1) for 3 epochs with mixed precision.
 
-\textbf{DistilRoBERTa.} For comparison I fine-tune all 82 million parameters of DistilRoBERTa~\cite{distilbert,roberta}
+\textbf{DistilRoBERTa.} For comparison I fine-tune all 82 million parameters of DistilRoBERTa~\cite{distilrobertacard}
 with the same schedule, learning rate $5\times10^{-5}$, batch size 16 and 6 epochs.
 
 For both, the epoch is chosen on validation (Qwen: epochs \QwenEpochsVal{}; DistilRoBERTa: \DistilEpochsVal{}).
@@ -308,15 +310,18 @@ Punctuation only & \LqPunctBA & \LqPunctD & \LqPunctLab \\
 \section{Discussion and Conclusion}
 \input{discussion}
 
-\begin{thebibliography}{9}
-\bibitem{kaggle} ``Name That LLM,'' Kaggle competition, 2026. [Online]. Available: \url{https://www.kaggle.com/competitions/name-that-llm}
+\begin{thebibliography}{11}
 \bibitem{stamatatos} E. Stamatatos, ``A survey of modern authorship attribution methods,'' \emph{J. Amer. Soc. Inf. Sci. Technol.}, vol. 60, no. 3, pp. 538--556, 2009.
-\bibitem{uchendu} A. Uchendu, T. Le, K. Shu, and D. Lee, ``Authorship attribution for neural text generation,'' in \emph{Proc. Conf. Empirical Methods in Natural Language Processing (EMNLP)}, 2020.
-\bibitem{distilbert} V. Sanh, L. Debut, J. Chaumond, and T. Wolf, ``DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter,'' arXiv:1910.01108, 2019.
+\bibitem{uchendu} A. Uchendu, T. Le, K. Shu, and D. Lee, ``Authorship attribution for neural text generation,'' in \emph{Proc. Conf. Empirical Methods in Natural Language Processing (EMNLP)}, 2020, pp. 8384--8395.
+\bibitem{turingbench} A. Uchendu, Z. Ma, T. Le, R. Zhang, and D. Lee, ``TURINGBENCH: A benchmark environment for Turing test in the age of neural text generation,'' in \emph{Findings of the Assoc. for Computational Linguistics: EMNLP 2021}, 2021, pp. 2001--2016.
+\bibitem{kaggle} ``Name That LLM,'' Kaggle competition, 2026. [Online]. Available: \url{https://www.kaggle.com/competitions/name-that-llm} (accessed Dec. 10, 2026).
+\bibitem{distilrobertacard} ``DistilRoBERTa base,'' model card, Hugging Face. [Online]. Available: \url{https://huggingface.co/distilroberta-base} (accessed Dec. 10, 2026).
 \bibitem{roberta} Y. Liu \emph{et al.}, ``RoBERTa: A robustly optimized BERT pretraining approach,'' arXiv:1907.11692, 2019.
+\bibitem{distilbert} V. Sanh, L. Debut, J. Chaumond, and T. Wolf, ``DistilBERT, a distilled version of BERT: smaller, faster, cheaper and lighter,'' arXiv:1910.01108, 2019.
 \bibitem{qwen3} A. Yang \emph{et al.}, ``Qwen3 technical report,'' arXiv:2505.09388, 2025.
 \bibitem{lora} E. J. Hu \emph{et al.}, ``LoRA: Low-rank adaptation of large language models,'' in \emph{Proc. Int. Conf. Learning Representations (ICLR)}, 2022.
 \bibitem{lstm} S. Hochreiter and J. Schmidhuber, ``Long short-term memory,'' \emph{Neural Computation}, vol. 9, no. 8, pp. 1735--1780, 1997.
+\bibitem{qwencard} ``Qwen3-0.6B-Base,'' model card, Hugging Face. [Online]. Available: \url{https://huggingface.co/Qwen/Qwen3-0.6B-Base} (accessed Dec. 10, 2026).
 \end{thebibliography}
 
 \section*{AI Tool Use}

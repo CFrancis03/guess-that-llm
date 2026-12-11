@@ -8,7 +8,7 @@ unlike Level~0, it can use word order and context.
 training passages (Fig.~\ref{fig:curves}) and ties logistic regression, with or without a wider layer or a lower
 learning rate. Learning word embeddings from scratch on \TrainPassages{} passages did not work either; the
 BiLSTM is the weakest model, and training it twice as long gained little. Pretraining alone was not enough:
-DistilRoBERTa ties Level~1. Neither level reached the score I expected in my proposal.
+DistilRoBERTa ties Level~1.
 
 \textbf{Limits.} (1)~The data set is small: 100 passages per model for training, and 25 prompts each for
 validation and test, so a single score moves by about $\pm 0.03$ to $\pm 0.04$ with the choice of prompts and
