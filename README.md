@@ -2,7 +2,7 @@
 
 **Author:** Colton Francis · CSCI 490-B9 Deep Learning, NIU, Fall 2026
 
-**AI tool use:** Claude (claude.ai) helped draft this README and write the scripts. I chose the task, split, models and Level 3 question, and ran the scripts myself. *Progress report:* Claude Code wrote `level1_name_that_llm.py` (MLP and BiLSTM), `bootstrap.py`, `summarize_results.py`, `plot_curves.py` and `run_on_colab.ipynb`, and drafted section 7. *Presentation:* Claude Code wrote `level2_qwen_name_that_llm.py`, `level2_name_that_llm.py`, the Colab notebooks and the slide deck, and drafted section 8. I ran every experiment on Colab and checked the numbers in this README against the files in `results/`.
+**AI tool use:** Claude (claude.ai) helped draft this README and write the scripts. I chose the task, split, models and Level 3 question, and ran the scripts myself. *Progress report:* Claude Code wrote `level1_name_that_llm.py` (MLP and BiLSTM), `bootstrap.py`, `summarize_results.py`, `plot_curves.py` and `run_on_colab.ipynb`, and drafted section 7. *Presentation:* Claude Code wrote `level2_qwen_name_that_llm.py`, `level2_name_that_llm.py`, the Colab notebooks and the slide deck, and drafted section 8. *Final report:* Claude Code wrote the Level 3 scripts (`level3_name_that_llm.py`, `level3_punct_stats.py`), the report scripts in `report/` and drafted `report.pdf` and section 9; I read and edited the text. I ran every experiment on Colab and checked the numbers in this README against the files in `results/`.
 
 ## 1. Task
 
@@ -165,26 +165,87 @@ Balanced accuracy, mean ± standard deviation over seeds 0, 1, 2 (`python summar
 - **The lab is still easier than the model:** Qwen names the right lab 68% of the time on validation, and 53% of its errors stay inside the right lab. The most frequent confusions on validation are siblings — `gemini-3.7-flash` → `gemini-3.8-flash` (23 of 75), `gpt-5.6-terra` → `gpt-5.6-luna` (22), `gemini-3.8-flash` → `gemini-3.7-flash` (22), `glm-5.3` → `glm-5.3-flash` (21) — and again `claude-fable-5` → `glm-5.3-flash` (19).
 - **Next:** every Qwen seed kept its last epoch (3 of 3), so more epochs may help; that is the first thing to try on validation. Qwen is also one of the 18 classes, which I will check in Level 3.
 
-## How to run
+## 9. Final results and Level 3
+
+The full write-up is [`report.pdf`](report.pdf) (source in `report/`).
+
+### All levels
+
+Balanced accuracy; Levels 1 and 2 are the mean ± standard deviation over seeds 0, 1, 2. A random guess gets 0.056.
+
+| Level | Model | Validation | Test | Results files |
+|---|---|---:|---:|---|
+| 0 | TF-IDF char n-grams + logistic regression | 0.264 | 0.298 | `level0_name_that_llm_{val,test}.json` |
+| 1 | MLP on TF-IDF char n-grams | 0.276 ± 0.007 | 0.300 ± 0.003 | `level1_mlp_seed{0,1,2}_{val,test}.json` |
+| 1 | BiLSTM on word + punctuation tokens | 0.201 ± 0.007 | 0.191 ± 0.005 | `level1_bilstm_seed{0,1,2}_{val,test}.json` |
+| 2 | DistilRoBERTa, full fine-tune | 0.283 ± 0.010 | 0.279 ± 0.002 | `level2_distilroberta-base_final_seed{0,1,2}_{val,test}.json` |
+| 2 | **Qwen3-0.6B-Base + LoRA** | **0.310 ± 0.007** | **0.350 ± 0.028** | `level2_Qwen3-0.6B-Base_final_seed{0,1,2}_{val,test}.json` |
+| 3 | Level 0 without punctuation (retrained) | 0.260 | 0.269 | `level3_no_punct_retrained_{val,test}.json` |
+| 3 | Level 0 with punctuation only (retrained) | 0.182 | 0.193 | `level3_punct_only_retrained_{val,test}.json` |
+
+### Level 3: is punctuation what gives a model away?
+
+**Question.** How much of the signal that identifies the model is in its punctuation? My proposal asked about three cues (punctuation, word choice, word order). I narrowed it to punctuation: a Level 3 question should be one comparison, and word order cannot be measured with Level 0, whose n-grams never cross a word boundary (the "words shuffled" row below confirms it: the scores do not change at all).
+
+**Setup.** Same model (Level 0), same split, one thing changed: the text. *No punctuation*: every character that is not a letter, digit or space becomes a space. *Punctuation only*: every word becomes `x` ("Here, atomic lattices collapse." → "x, x x x."). Each is run *retrained* (train, validation and test all changed: how much signal is left) and at *test time only* (the full-text model sees changed passages: what the trained model relies on). Level 0 is deterministic, so the intervals are 95% bootstrap intervals over prompts; Δ is the difference to the full text with a paired interval. From `results/level3_*.json` (`python level3_name_that_llm.py`):
+
+| Text | Mode | Validation | Δ validation | Test | Δ test | Right lab (val) |
+|---|---|---:|---:|---:|---:|---:|
+| Full text (= Level 0) | – | 0.264 [0.231, 0.300] | – | 0.298 [0.267, 0.331] | – | 0.642 |
+| No punctuation | retrained | 0.260 [0.229, 0.296] | -0.004 [-0.029, +0.020] | 0.269 [0.240, 0.298] | -0.029 [-0.053, -0.004] | 0.622 |
+| No punctuation | test time only | 0.251 [0.220, 0.287] | -0.013 [-0.044, +0.018] | 0.260 [0.233, 0.287] | -0.038 [-0.058, -0.020] | 0.600 |
+| Punctuation only | retrained | 0.182 [0.151, 0.216] | -0.082 [-0.140, -0.033] | 0.193 [0.162, 0.224] | -0.104 [-0.153, -0.058] | 0.524 |
+| Punctuation only | test time only | 0.060 [0.056, 0.067] | -0.204 [-0.242, -0.171] | 0.060 [0.056, 0.067] | -0.238 [-0.269, -0.209] | 0.282 |
+| Words shuffled | test time only | 0.264 [0.231, 0.300] | +0.000 [+0.000, +0.000] | 0.298 [0.267, 0.331] | +0.000 [+0.000, +0.000] | 0.642 |
+
+The three retrained models have 54,267, 41,091 and 483 features.
+
+**Answer.** No. Punctuation alone carries real signal (0.182 / 0.193 with only 483 features, and the right lab 52% of the time on validation), but it is redundant with the words: removing it costs between 0.00 and 0.04 in balanced accuracy. On validation that loss is within noise; on test it is small but its interval excludes zero. What gives a model away to this classifier is mostly its choice of words.
+
+**The Claude–GLM confusion is not typography.** In section 7 I guessed that `claude-fable-5` is mistaken for GLM because both use em dashes. Without punctuation the retrained model still predicts GLM for 11 of the 25 `claude-fable-5` validation passages (full text: 10), so that guess was wrong.
+
+**Limits.** One model family (character n-grams with a linear classifier), one split with 25 validation and 25 test prompts; text is lowercased in every variant, so capitalisation is not tested; removing punctuation also breaks contractions and hyphenated words.
+
+## How to reproduce
+
+**Data.** The data is not in this repository. Either download `train.csv` by hand from the [competition page](https://www.kaggle.com/competitions/name-that-llm/data) (sign in and accept the rules; no API token needed) and put it at `data/train.csv`, or use a Kaggle API token:
 
 ```
-pip install numpy pandas scikit-learn kaggle
+pip install kaggle
 kaggle competitions download -c name-that-llm -p data
 unzip data/name-that-llm.zip -d data
-python data_check.py
-python level0_name_that_llm.py
-pip install torch matplotlib
-python level1_name_that_llm.py --model mlp --seeds 0 1 2 --eval-test
-python level1_name_that_llm.py --model bilstm --seeds 0 1 2 --eval-test
-python summarize_results.py level1_mlp level1_bilstm
-python plot_curves.py level1_mlp 0
-pip install transformers peft   # on Colab also: pip uninstall -y torchao
-python level2_qwen_name_that_llm.py --seeds 0 1 2 --tag final --eval-test
-python level2_name_that_llm.py --seeds 0 1 2 --tag final --eval-test
-python summarize_results.py level2_Qwen3-0.6B-Base_final level2_distilroberta-base_final
 ```
 
-On Colab (T4 GPU), `run_on_colab.ipynb` runs all of this; each Level 1 run takes a few minutes. Level 2 needs a T4 GPU; each Qwen seed takes about 10 minutes.
+**Scripts, in the order to run them.** Level 0 and Level 3 run on a CPU in a few minutes and are deterministic. Levels 1 and 2 need a GPU (a free Colab T4 is enough; each run is under 30 minutes) and are not bit-exact on a GPU, so their numbers can differ in the third decimal.
+
+```
+pip install numpy pandas scikit-learn torch matplotlib transformers peft   # on Colab also: pip uninstall -y torchao
+python data_check.py                                                        # split and class counts
+
+python level0_name_that_llm.py                                              # Level 0
+python level1_name_that_llm.py --model mlp --seeds 0 1 2 --eval-test        # Level 1
+python level1_name_that_llm.py --model bilstm --seeds 0 1 2 --eval-test
+python level2_qwen_name_that_llm.py --seeds 0 1 2 --tag final --eval-test   # Level 2
+python level2_name_that_llm.py --seeds 0 1 2 --tag final --eval-test
+python level3_name_that_llm.py                                              # Level 3
+python level3_punct_stats.py
+
+# validation-only side experiments quoted in the report (no test set)
+python level1_name_that_llm.py --model mlp --seeds 0 --hidden 512 --tag h512
+python level1_name_that_llm.py --model mlp --seeds 0 --lr 3e-4 --tag lr3e-4
+python level1_name_that_llm.py --model bilstm --seeds 0 --epochs 60 --tag e60
+python level2_qwen_name_that_llm.py --seeds 0
+python level2_name_that_llm.py --seeds 0
+
+# tables, figures and the report, all read from results/
+python summarize_results.py level1_mlp level1_bilstm level2_Qwen3-0.6B-Base_final level2_distilroberta-base_final
+python plot_curves.py level1_mlp 0
+python report/make_numbers.py
+python report/make_figures.py
+cd report && pdflatex report && pdflatex report && cp report.pdf ..
+```
+
+On Colab, `run_on_colab.ipynb` runs Levels 0 and 1.
 
 ## Data source
 

@@ -5,3 +5,9 @@ data/
 *.bin
 *.safetensors
 __pycache__/
+report/*.aux
+report/*.log
+report/*.out
+report/*.fls
+report/*.fdb_latexmk
+report/report.pdf
