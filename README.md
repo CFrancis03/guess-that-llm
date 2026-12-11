@@ -2,7 +2,7 @@
 
 **Author:** Colton Francis · CSCI 490-B9 Deep Learning, NIU, Fall 2026
 
-**AI tool use:** Claude (claude.ai) helped draft this README and write the scripts. I chose the task, split, models and Level 3 question, and ran the scripts myself. *Progress report:* Claude Code wrote `level1_name_that_llm.py` (MLP and BiLSTM), `bootstrap.py`, `summarize_results.py`, `plot_curves.py` and `run_on_colab.ipynb`, and drafted section 7. *Presentation:* Claude Code wrote `level2_qwen_name_that_llm.py`, `level2_name_that_llm.py`, the Colab notebooks and the slide deck, and drafted section 8. *Final report:* Claude Code wrote the Level 3 scripts (`level3_name_that_llm.py`, `level3_punct_stats.py`), the report scripts in `report/` and drafted `report.pdf` and section 9; I read and edited the text. I ran every experiment on Colab and checked the numbers in this README against the files in `results/`.
+**AI tool use:** Claude (claude.ai) helped draft this README and write the scripts. I chose the task, split, models and Level 3 question, and ran the scripts myself. *Progress report:* Claude Code wrote `level1_name_that_llm.py` (MLP and BiLSTM), `bootstrap.py`, `summarize_results.py`, `plot_curves.py` and `run_on_colab.ipynb`, and drafted section 7. *Presentation:* Claude Code wrote `level2_qwen_name_that_llm.py`, `level2_name_that_llm.py`, the Colab notebooks and the slide deck, and drafted section 8. *Final report:* Claude Code wrote the Level 3 scripts (`level3_name_that_llm.py`, `level3_punct_stats.py`, `level3_qwen_name_that_llm.py`), the report scripts in `report/` and drafted `report.pdf` and section 9; I read and edited the text. I ran every experiment on Colab and checked the numbers in this README against the files in `results/`.
 
 ## 1. Task
 
@@ -17,7 +17,7 @@ Knowing which model wrote a text helps check whether a service runs the model it
 
 ## 3. Data
 
-**Source:** [Name That LLM](https://www.kaggle.com/competitions/name-that-llm) on Kaggle, `train.csv` only (the test labels are hidden): 2,699 passages, 150 prompts, 150 passages per model (149 for `claude-fable-5`). License: CC BY-SA 4.0. The competition rules allow use in a course project: the data is released under CC BY-SA 4.0, which lets anyone use and adapt it for any purpose, including coursework, as long as the source is credited (done here and under "Data source"). The data is not committed.
+**Source:** [Name That LLM](https://www.kaggle.com/competitions/name-that-llm) on Kaggle, `train.csv` only (the test labels are hidden): 2,699 passages, 150 prompts, 150 passages per model (149 for `claude-fable-5`). License: CC BY-SA 4.0. The competition rules allow use in a course project: the data is released under CC BY-SA 4.0, which allows use and adaptation, including for coursework, as long as the source is credited (done here and under "Data source"). The data is not committed, so that it is only obtained from Kaggle after accepting the competition rules.
 
 **Split:** by `prompt_id` with a fixed seed (`nll_data.py`): 100 / 25 / 25 prompts = 1,799 / 450 / 450 passages. All answers to a prompt stay in one split, so the model is always tested on new prompts. I choose on validation and use test once.
 
@@ -187,7 +187,7 @@ Balanced accuracy; Levels 1 and 2 are the mean ± standard deviation over seeds 
 
 **Question.** How much of the signal that identifies the model is in its punctuation? My proposal asked about three cues (punctuation, word choice, word order). I narrowed it to punctuation: a Level 3 question should be one comparison, and word order cannot be measured with Level 0, whose n-grams never cross a word boundary (the "words shuffled" row below confirms it: the scores do not change at all).
 
-**Setup.** Same model (Level 0), same split, one thing changed: the text. *No punctuation*: every character that is not a letter, digit or space becomes a space. *Punctuation only*: every word becomes `x` ("Here, atomic lattices collapse." → "x, x x x."). Each is run *retrained* (train, validation and test all changed: how much signal is left) and at *test time only* (the full-text model sees changed passages: what the trained model relies on). Level 0 is deterministic, so the intervals are 95% bootstrap intervals over prompts; Δ is the difference to the full text with a paired interval. From `results/level3_*.json` (`python level3_name_that_llm.py`):
+**Setup.** Same model (Level 0), same split, one thing changed: the text. *No punctuation*: every character that is not a letter, digit or space becomes a space. *Punctuation only*: every word becomes `x` ("The rain, at last, stopped." → "x x, x x, x."). Each is run *retrained* (train, validation and test all changed: how much signal is left) and at *test time only* (the full-text model sees changed passages: what the trained model relies on). Level 0 is deterministic, so the intervals are 95% bootstrap intervals over prompts; Δ is the difference to the full text with a paired interval. From `results/level3_*.json` (`python level3_name_that_llm.py`):
 
 | Text | Mode | Validation | Δ validation | Test | Δ test | Right lab (val) |
 |---|---|---:|---:|---:|---:|---:|
@@ -204,7 +204,18 @@ The three retrained models have 54,267, 41,091 and 483 features.
 
 **The Claude–GLM confusion is not typography.** In section 7 I guessed that `claude-fable-5` is mistaken for GLM because both use em dashes. Without punctuation the retrained model still predicts GLM for 11 of the 25 `claude-fable-5` validation passages (full text: 10), so that guess was wrong.
 
-**Limits.** One model family (character n-grams with a linear classifier), one split with 25 validation and 25 test prompts; text is lowercased in every variant, so capitalisation is not tested; removing punctuation also breaks contractions and hyphenated words.
+**A sequence model reacts very differently (validation only).** I trained Qwen3-0.6B + LoRA again with the Level 2 settings (its weights had not been saved) and scored it on changed validation passages at test time; the test set was not used. Mean ± sd over seeds 0, 1, 2, from `results/level3_qwen_*.json` (`python level3_qwen_name_that_llm.py`):
+
+| Text (test time only) | Validation | Δ to full text | Right lab |
+|---|---:|---:|---:|
+| Full text | 0.317 ± 0.006 | – | 0.679 |
+| No punctuation | 0.114 ± 0.019 | -0.203 ± 0.019 | 0.299 |
+| Words shuffled | 0.080 ± 0.019 | -0.237 ± 0.021 | 0.198 |
+| Punctuation only | 0.075 ± 0.015 | -0.242 ± 0.020 | 0.207 |
+
+Qwen falls almost to a guess when punctuation is removed or the words are shuffled, while Level 0 barely changes. This does **not** show that Qwen identifies models by punctuation: the classifier reads the last token, which is normally the mark that ends the passage, and both changes put a different token there; and text without punctuation or in random order is unlike anything the model was trained on. It shows that the fine-tuned Qwen is brittle to changes the n-gram model ignores. Retraining Qwen on changed text would separate the explanations; I did not run that.
+
+**Limits.** One model family for the clean comparison (character n-grams with a linear classifier), one split with 25 validation and 25 test prompts; text is lowercased in every variant, so capitalisation is not tested; removing punctuation also breaks contractions and hyphenated words.
 
 ## How to reproduce
 
@@ -216,7 +227,7 @@ kaggle competitions download -c name-that-llm -p data
 unzip data/name-that-llm.zip -d data
 ```
 
-**Scripts, in the order to run them.** Level 0 and Level 3 run on a CPU in a few minutes and are deterministic. Levels 1 and 2 need a GPU (a free Colab T4 is enough; each run is under 30 minutes) and are not bit-exact on a GPU, so their numbers can differ in the third decimal.
+**Scripts, in the order to run them.** Level 0 and the Level 0 part of Level 3 run on a CPU in a few minutes and are deterministic. Levels 1 and 2 need a GPU (a free Colab T4 is enough; each run is under 30 minutes) and are not bit-exact on a GPU, so their numbers can differ in the third decimal.
 
 ```
 pip install numpy pandas scikit-learn torch matplotlib transformers peft   # on Colab also: pip uninstall -y torchao
@@ -229,6 +240,7 @@ python level2_qwen_name_that_llm.py --seeds 0 1 2 --tag final --eval-test   # Le
 python level2_name_that_llm.py --seeds 0 1 2 --tag final --eval-test
 python level3_name_that_llm.py                                              # Level 3
 python level3_punct_stats.py
+python level3_qwen_name_that_llm.py                                         # Level 3, Qwen at test time (GPU, validation only)
 
 # validation-only side experiments quoted in the report (no test set)
 python level1_name_that_llm.py --model mlp --seeds 0 --hidden 512 --tag h512

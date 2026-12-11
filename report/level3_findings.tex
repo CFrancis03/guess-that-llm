@@ -30,6 +30,17 @@ punctuation it still does so for \LtNoPunctReFableGlmVal{} (test: \LtFullFableGl
 to the full text (\LtShufTTBAVal{} and \LtShufTTBATest{}), which confirms that Level~0, and with it the MLP,
 cannot use word order.
 
+\emph{A sequence model reacts very differently.} As a second measurement I trained Qwen3-0.6B + LoRA again with
+the Level~2 settings, because its weights had not been saved, and scored it on changed validation passages at
+test time; the test set was not used. On the full text it reaches \LqFullBA{}, in line with
+Table~\ref{tab:main}. Without punctuation it falls to \LqNoPunctBAmean{}, and with the words shuffled to
+\LqShufBAmean{}, close to a guess (Table~\ref{tab:level3qwen}); Level~0 changed by \LtNoPunctTTDVal{} and not
+at all under the same two changes. This does \emph{not} show that Qwen identifies models by their punctuation.
+The comparison is confounded in two ways. First, the classifier reads the hidden state of the last token,
+which is normally the mark that ends the passage; both changes put a different token there. Second, text
+without punctuation or in random order is unlike anything the model saw in pretraining or fine-tuning. What
+the result does show is that the fine-tuned Qwen is brittle to changes that the n-gram model ignores.
+
 \textbf{Answer.} No: punctuation alone identifies the lab about half the time, but it is redundant with the
 words, and removing it costs between 0.00 and 0.04 in balanced accuracy, so what gives a model away to this
 classifier is mostly its choice of words.
@@ -38,5 +49,6 @@ classifier is mostly its choice of words.
 split with 25 validation and 25 test prompts; the two splits agree on the direction but not on whether the
 small loss is distinguishable from zero. ``Punctuation'' here means every character that is not a letter, a
 digit or a space, so removing it also breaks contractions and hyphenated words. Text is lowercased in all
-variants, so capitalisation is not tested. The test-time numbers describe what this trained model relies on,
-not how much information the text contains.
+variants, so capitalisation is not tested. The test-time numbers describe what a trained model relies on,
+not how much information the text contains, and for Qwen they are confounded as described above: separating
+the explanations needs Qwen retrained on changed text, or variants that keep the final token, which I did not run.
