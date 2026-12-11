@@ -17,12 +17,13 @@ give tighter estimates. (3)~Level~2 was not tuned: I ran one setting per model, 
 last epoch, so its score is probably a lower bound for this model. (4)~The settings of Level~1 other than the
 epoch were defaults, and its final setting was run twice with the same seeds because the first run did not
 save its files, so its test set was scored twice with identical settings; the numbers reported are from the
-second run. (5)~Level~3 uses only the Level~0 model; a model that reads sequences may use punctuation
-differently. (6)~Qwen is both my best classifier's base model and the lab of one of the 18 classes, and I did
+second run. (5)~The clean Level~3 comparison uses only the Level~0 model; the Qwen measurement is at test time only and
+confounded. (6)~Qwen is both my best classifier's base model and the lab of one of the 18 classes, and I did
 not test whether that helps it. (7)~I take the labels as correct and did not read errors by hand.
 
 \textbf{Conclusion.} Naming the lab behind a passage is fairly easy; naming the exact model is hard, and the
 errors are mostly between siblings from one lab. A pretrained model is the only thing that moved the score,
 by a few points. \input{conclusion_level3}
 Next I would train Qwen for more epochs and try larger models from the same family, use cross-validation over
-prompts, and repeat the Level~3 comparison with a sequence model, where shuffling word order can also be tested.
+prompts, and retrain Qwen on text without punctuation and with shuffled words, which would show whether its collapse in
+Level~3 comes from the missing cue or only from unfamiliar input.

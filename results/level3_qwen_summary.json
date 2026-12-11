@@ -1,0 +1,58 @@
+[
+  {
+    "variant": "full",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "balanced_accuracy_mean": 0.31703703703703706,
+    "balanced_accuracy_std": 0.005543196128553978,
+    "lab_accuracy_mean": 0.6785185185185186,
+    "lab_accuracy_std": 0.008950404424884874,
+    "diff_to_full_mean": 0.0,
+    "diff_to_full_std": 0.0
+  },
+  {
+    "variant": "no_punct",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "balanced_accuracy_mean": 0.11407407407407406,
+    "balanced_accuracy_std": 0.019401186449938955,
+    "lab_accuracy_mean": 0.2985185185185185,
+    "lab_accuracy_std": 0.08538141649433366,
+    "diff_to_full_mean": -0.20296296296296293,
+    "diff_to_full_std": 0.018885257457751048
+  },
+  {
+    "variant": "punct_only",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "balanced_accuracy_mean": 0.07481481481481482,
+    "balanced_accuracy_std": 0.015108205966200845,
+    "lab_accuracy_mean": 0.2074074074074074,
+    "lab_accuracy_std": 0.13154771414735297,
+    "diff_to_full_mean": -0.2422222222222222,
+    "diff_to_full_std": 0.020204713625164225
+  },
+  {
+    "variant": "shuffled",
+    "seeds": [
+      0,
+      1,
+      2
+    ],
+    "balanced_accuracy_mean": 0.08,
+    "balanced_accuracy_std": 0.019116278371205844,
+    "lab_accuracy_mean": 0.1977777777777778,
+    "lab_accuracy_std": 0.1191050302483177,
+    "diff_to_full_mean": -0.23703703703703705,
+    "diff_to_full_std": 0.021185703179370515
+  }
+]

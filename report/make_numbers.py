@@ -208,6 +208,27 @@ if not os.environ.get("REPORT_DRAFT"):
     assert abs(load(f"{R}/level3_full_retrained_val.json")["balanced_accuracy"] - l0_v) < 1e-9
     assert abs(load(f"{R}/level3_full_retrained_test.json")["balanced_accuracy"] - l0_t) < 1e-9
 
+# ---------------- Level 3, part 2: Qwen at test time (validation only) ----------------
+qnames = {"full": "Full", "no_punct": "NoPunct", "shuffled": "Shuf", "punct_only": "Punct"}
+for variant, name in qnames.items():
+    files = sorted(glob.glob(f"{R}/level3_qwen_{variant}_seed[0-9]_val.json"))
+    assert len(files) == 3, files
+    ms = [load(f) for f in files]
+    assert all(m["split"] == "val" and m["mode"] == "test_time" for m in ms)
+    v = np.array([m["balanced_accuracy"] for m in ms])
+    dv = np.array([m["diff_to_full"]["diff"] for m in ms])
+    macro(f"Lq{name}BA", f"{v.mean():.3f} $\\pm$ {v.std():.3f}")
+    macro(f"Lq{name}BAmean", f3(v.mean()))
+    macro(f"Lq{name}D", "--" if variant == "full" else f"${dv.mean():+.3f}$ $\\pm$ {dv.std():.3f}")
+    macro(f"Lq{name}Dmean", "--" if variant == "full" else f"${dv.mean():+.3f}$")
+    macro(f"Lq{name}Lab", f3(np.mean([m["lab_accuracy"] for m in ms])))
+qfull = load(f"{R}/level3_qwen_full_seed0_val.json")
+c = qfull["config"]
+assert (c["lr"], c["epochs"], c["batch_size"], c["max_len"], c["lora_r"], c["lora_alpha"], c["lora_dropout"], c["warmup"]) == (2e-4, 3, 8, 384, 16, 32, 0.05, 0.1), c
+macro("QwenTrainable", thousands(qfull["n_trainable_params"]))
+macro("QwenTotal", thousands(qfull["n_params"]))
+macro("QwenTrainablePct", f"{100 * qfull['n_trainable_params'] / qfull['n_params']:.1f}\\%")
+
 # ---------------- data and punctuation statistics (train split) ----------------
 ps = load(f"{R}/level3_punct_stats.json")
 order = ["Anthropic", "OpenAI", "Google", "ZAI", "Moonshot AI", "Qwen"]

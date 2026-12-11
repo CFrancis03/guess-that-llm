@@ -142,8 +142,8 @@ none helped enough to matter: a hidden layer of 512 units (\MlpWideVal{}) or a l
 \textbf{Qwen3-0.6B with LoRA.} The base model Qwen3-0.6B-Base~\cite{qwen3} (28 transformer layers, about 0.6
 billion parameters) is loaded in half precision and frozen. A LoRA update~\cite{lora} of rank 16 ($\alpha = 32$,
 dropout 0.05) is added to every attention and feed-forward weight matrix, and a new linear layer maps the
-hidden state of the last token to 18 outputs. Only the LoRA matrices and this layer are trained: about 10
-million parameters by my count from the layer shapes, under 2\% of the model. The model's own tokenizer is
+hidden state of the last token to 18 outputs. Only the LoRA matrices and this layer are trained: \QwenTrainable{}
+of \QwenTotal{} parameters, or \QwenTrainablePct{} of the model. The model's own tokenizer is
 used, which keeps case and punctuation; a passage is cut at 384 tokens. Training uses AdamW (learning rate
 $2\times10^{-4}$, weight decay 0.01, batch size 8, linear warm-up over the first 10\% of steps, then linear
 decay, gradient clipping at 1) for 3 epochs with mixed precision.
@@ -269,7 +269,7 @@ identify models by their words, which is harder to hide.
 \textbf{Setup.} I keep the Level~0 pipeline and the split fixed and change one thing, the text the model sees:
 (i)~\emph{full}, the passage as written; (ii)~\emph{no punctuation}, every character that is not a letter,
 digit or space replaced by a space; (iii)~\emph{punctuation only}, every word replaced by the letter
-\texttt{x}, so that ``\texttt{Here, atomic lattices collapse.}'' becomes ``\texttt{x, x x x.}''. Retraining gives \LtFullFeatures{}, \LtNoPunctReFeatures{} and \LtPunctReFeatures{} n-gram features for the three variants.
+\texttt{x}, so that ``\texttt{The rain, at last, stopped.}'' becomes ``\texttt{x x, x x, x.}''. Retraining gives \LtFullFeatures{}, \LtNoPunctReFeatures{} and \LtPunctReFeatures{} n-gram features for the three variants.
 As the feedback on my proposal asked, each variant is run in two ways. \emph{Retrained}: training, validation
 and test passages are all changed, which measures how much signal is left without the cue.
 \emph{Test time only}: the model trained on full text is given changed passages, which measures how much the
@@ -284,6 +284,24 @@ both settings. Nothing is tuned; each setting is scored on validation and on tes
 \caption{Level 3: balanced accuracy by input text, with 95\% bootstrap intervals over prompts.}
 \label{fig:level3}
 \end{figure}
+
+\begin{table}[t]
+\caption{Qwen3-0.6B + LoRA trained on full text and scored on changed validation passages (test time only).
+Mean $\pm$ standard deviation over seeds 0, 1, 2; $\Delta$ is the difference to the full text.}
+\label{tab:level3qwen}
+\centering
+\footnotesize
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Text & Validation & $\Delta$ & Lab acc. \\
+\midrule
+Full & \LqFullBA & -- & \LqFullLab \\
+No punctuation & \LqNoPunctBA & \LqNoPunctD & \LqNoPunctLab \\
+Words shuffled & \LqShufBA & \LqShufD & \LqShufLab \\
+Punctuation only & \LqPunctBA & \LqPunctD & \LqPunctLab \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \input{level3_findings}
 

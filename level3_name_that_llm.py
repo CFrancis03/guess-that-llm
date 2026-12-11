@@ -7,7 +7,7 @@ input text keeps.
   full       the passage as written (= Level 0)
   no_punct   every punctuation character replaced by a space; words kept
   punct_only every word replaced by "x"; punctuation and spacing kept
-             ("Here, atomic lattices collapse." -> "x, x x x.")
+             ("The rain, at last, stopped." -> "x x, x x, x.")
   shuffled   the words of the passage in random order, punctuation still
              attached to its word (test time only: a check that this model
              cannot see word order, because its n-grams stay inside words)
