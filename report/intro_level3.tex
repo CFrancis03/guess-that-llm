@@ -1,1 +1,4 @@
-DRAFT Level 3 intro sentence: for Level~3 I ask whether punctuation is what gives a model away. Retrained without punctuation, Level~0 changes by \LtNoPunctReDVal{} on validation; with punctuation only it reaches \LtPunctReBAVal{}. [answer]
+Level~3 asks whether punctuation is what gives a model away. It is a real cue but not a needed one:
+punctuation alone, with every word masked, reaches \LtPunctReBAVal{} on validation and names the right lab
+\LtPunctReLabPctVal{} of the time, yet retraining Level~0 without any punctuation changes its score by only
+\LtNoPunctReDVal{} on validation and \LtNoPunctReDTest{} on test.

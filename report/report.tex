@@ -47,8 +47,8 @@ Level~1, neural models trained from scratch, does not improve on it: an MLP on t
 (\MlpBAVal{} / \MlpBATest{}, mean $\pm$ sd over three seeds), and a BiLSTM over words is worse (\LstmBAVal{} / \LstmBATest{}).
 Level~2, a pretrained model, helps: Qwen3-0.6B with LoRA reaches \QwenBAVal{} on validation and \QwenBATest{} on test,
 while the smaller DistilRoBERTa only ties Level~1.
-Looking past the average, every model names the right lab about two times out of three and about half of
-all errors name a sibling of the true model.
+Looking past the average, the three best models name the right lab about two times out of three, and about
+half of their errors name a sibling of the true model.
 \input{intro_level3}
 
 \section{Related Work}
@@ -89,14 +89,14 @@ Each model has 100 training passages (99 for \texttt{claude-fable-5}) and 25 in 
 
 \begin{table}[t]
 \caption{Passages per lab and split, and punctuation on the training split:
-share of passages with an em dash, and marks per 100 words.}
+share of passages with an em dash, and em dashes, semicolons and typographic (curly) apostrophes per 100 words.}
 \label{tab:data}
 \centering
 \footnotesize
 \setlength{\tabcolsep}{3.2pt}
 \begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
-Lab & Models & Train & Val & Test & with --- & --- & ; & , \\
+Lab & Models & Train & Val & Test & with --- & --- & ; & ' \\
 \midrule
 \DataRows
 \bottomrule
@@ -117,7 +117,7 @@ The passage is lowercased and turned into TF-IDF features over character n-grams
 not cross word boundaries (scikit-learn's \texttt{char\_wb} analyzer, sublinear term frequency, n-grams kept
 if they occur in at least two training passages), which gives \LtFullFeatures{} features. A multinomial
 logistic regression with $C = 10$ is fit on them. The model is deterministic, so it has no seeds.
-I fixed these settings once, before looking at the validation score, and did not tune them.
+These settings were fixed in my proposal and have not been changed since.
 
 \subsection{Level 1: two neural models trained from scratch}
 \textbf{MLP on TF-IDF.} The input is the same kind of TF-IDF vector, restricted to the 50{,}000 most frequent
@@ -155,7 +155,7 @@ For both, the epoch is chosen on validation (Qwen: epochs \QwenEpochsVal{}; Dist
 I ran each model once on validation with seed 0 before the final runs (\QwenCheckVal{} and \DistilCheckVal{})
 and kept these first settings; no other learning rate or rank was tried.
 
-\section{Experiments and Results}
+\section{Experiments and Results}\label{sec:results}
 \textbf{Metric.} The main metric is balanced accuracy, the mean over the 18 models of the share of each
 model's passages that are named correctly. A random guess gets $1/18 = 0.056$. I also report macro-F1 and
 \emph{lab accuracy}, the share of passages whose predicted model belongs to the right lab.
@@ -163,7 +163,7 @@ model's passages that are named correctly. A random guess gets $1/18 = 0.056$. I
 \textbf{Protocol.} Levels~1 and~2 are run with seeds 0, 1 and 2, and I report the mean $\pm$ the standard
 deviation. Because the validation and test sets hold only 25 prompts each, I also report a 95\% bootstrap
 interval that resamples prompts (1{,}000 resamples), which measures how much a score depends on which prompts
-happen to be in a split. Level~0 runs on a CPU in about a minute. The neural models were trained on a free
+happen to be in a split. Level~0 runs on a CPU in a few minutes. The neural models were trained on a free
 Google Colab T4 GPU: under a minute per seed for Level~1, one to two minutes for DistilRoBERTa and about ten
 minutes for Qwen.
 
@@ -195,8 +195,8 @@ adds nothing. The BiLSTM is clearly worse. DistilRoBERTa ties Level~1. Qwen3-0.6
 on both splits, \QwenOverMlpVal{} over the MLP on validation and \QwenOverMlpTest{} on test. The gain is likely
 real but not certain: the validation intervals of Qwen and the MLP overlap, and the three Qwen seeds differ
 by more on test than on validation. In my proposal I expected 0.30 for Level~1 and 0.38 for Level~2 on
-validation; both fell short. Test scores are higher than validation scores for most models, which I read as
-the test prompts being slightly easier, not as a property of any model.
+validation; both fell short. Test scores are higher than validation scores for Level~0, the MLP and Qwen, which I read as
+the test prompts being slightly easier for these models, not as a sign that they generalise better than measured.
 
 \begin{figure}[t]
 \centering

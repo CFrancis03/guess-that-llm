@@ -158,7 +158,24 @@ macro("QwenOverLzTest", d(mean_ba[("Qwen", "test")], l0_t))
 # ---------------- Level 3 ----------------
 names = {("full", "retrained"): "Full", ("no_punct", "retrained"): "NoPunctRe",
          ("no_punct", "test_time"): "NoPunctTT", ("punct_only", "retrained"): "PunctRe",
-         ("punct_only", "test_time"): "PunctTT"}
+         ("punct_only", "test_time"): "PunctTT", ("shuffled", "test_time"): "ShufTT"}
+
+
+def within_lab_guess(m):
+    """Model-given-right-lab score of a classifier that finds the same labs but guesses the model inside the lab."""
+    labels, C = m["labels"], np.array(m["confusion_matrix"])
+    labs = [lab_of(l) for l in labels]
+    inlab = np.array([sum(C[i, j] for j in range(len(labels)) if labs[j] == labs[i]) for i in range(len(labels))])
+    return sum(inlab[i] / labs.count(labs[i]) for i in range(len(labels))) / inlab.sum()
+
+
+def fable_to_glm(m):
+    labels, C = m["labels"], np.array(m["confusion_matrix"])
+    i = labels.index("claude-fable-5")
+    return int(C[i, labels.index("glm-5.3")] + C[i, labels.index("glm-5.3-flash")]), int(C[i].sum())
+
+
+ba3 = {}
 for (variant, mode), name in names.items():
     for split, tag in [("val", "Val"), ("test", "Test")]:
         m = load(f"{R}/level3_{variant}_{mode}_{split}.json")
@@ -169,10 +186,23 @@ for (variant, mode), name in names.items():
         macro(f"Lt{name}LabPct{tag}", pct(m["lab_accuracy"]))
         macro(f"Lt{name}Given{tag}", f3(m["model_given_right_lab"]))
         macro(f"Lt{name}Within{tag}", f3(m["errors_within_lab"]))
+        macro(f"Lt{name}Base{tag}", f"{within_lab_guess(m):.2f}")
+        macro(f"Lt{name}FableGlm{tag}", fable_to_glm(m)[0])
+        ba3[(name, split)] = m["balanced_accuracy"]
         macro(f"Lt{name}D{tag}", "--" if variant == "full" else f"${dd['diff']:+.3f}$")
         macro(f"Lt{name}DCI{tag}", "--" if variant == "full" else f"[${dd['ci_low']:+.3f}$, ${dd['ci_high']:+.3f}$]")
         if mode == "retrained" and split == "val":
             macro(f"Lt{name}Features", thousands(m["n_features"]))
+macro("LtFablePassages", fable_to_glm(load(f"{R}/level3_full_retrained_val.json"))[1])
+for split, tag in [("val", "Val"), ("test", "Test")]:
+    macro(f"LtPunctOverGuess{tag}", f"{ba3[('PunctRe', split)] / (1 / 18):.1f}")
+    macro(f"LtPunctShareOfFull{tag}", pct(ba3[("PunctRe", split)] / ba3[("Full", split)]))
+    assert ba3[("ShufTT", split)] == ba3[("Full", split)], "shuffling words changed Level 0"
+tt_punct = load(f"{R}/level3_punct_only_test_time_val.json")
+Cp = np.array(tt_punct["confusion_matrix"]).sum(0)
+macro("LtPunctTTTopModel", tt(tt_punct["labels"][int(Cp.argmax())]))
+macro("LtPunctTTTopCount", int(Cp.max()))
+
 # the Level 3 "full" run must be Level 0 again (REPORT_DRAFT=1 skips this for layout tests on fake data)
 if not os.environ.get("REPORT_DRAFT"):
     assert abs(load(f"{R}/level3_full_retrained_val.json")["balanced_accuracy"] - l0_v) < 1e-9
@@ -189,9 +219,10 @@ for l in order:
     s = ps["by_lab"][l]
     macro(f"Dash{short[l]}", pct(s["share_with_em_dash"]))
     macro(f"DashRate{short[l]}", f"{s['em_dash_per_100_words']:.2f}")
+    macro(f"Curly{short[l]}", f"{s['curly_quote_per_100_words']:.2f}")
     rows.append(f"{l} & {n_models[l]} & {s['passages']} & {per_split * n_models[l]} & {per_split * n_models[l]} & "
                 f"{100 * s['share_with_em_dash']:.0f}\\% & {s['em_dash_per_100_words']:.2f} & "
-                f"{s['semicolon_per_100_words']:.2f} & {s['comma_per_100_words']:.1f} \\\\")
+                f"{s['semicolon_per_100_words']:.2f} & {s['curly_quote_per_100_words']:.2f} \\\\")
 macro("DataRows", " ".join(rows))   # body of the data table
 macro("TrainPassages", thousands(sum(s["passages"] for s in ps["by_model"].values())))
 macro("AllPassages", thousands(sum(s["passages"] for s in ps["by_model"].values())

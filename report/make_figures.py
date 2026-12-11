@@ -65,9 +65,9 @@ def curves():
 
 
 def level3():
-    rows = [("full", "retrained", "full text"), ("no_punct", "retrained", "no punct.\n(retrained)"),
-            ("no_punct", "test_time", "no punct.\n(test time)"), ("punct_only", "retrained", "punct. only\n(retrained)"),
-            ("punct_only", "test_time", "punct. only\n(test time)")]
+    rows = [("full", "retrained", "full text"), ("no_punct", "retrained", "no punct.\nretrained"),
+            ("no_punct", "test_time", "no punct.\ntest time"), ("punct_only", "retrained", "punct. only\nretrained"),
+            ("punct_only", "test_time", "punct. only\ntest time")]
     fig, ax = plt.subplots(figsize=(3.4, 1.7))
     x = np.arange(len(rows))
     for k, (split, color, off) in enumerate([("val", VAL, -0.19), ("test", TEST, 0.19)]):
@@ -79,7 +79,7 @@ def level3():
         ax.errorbar(x + off, y, yerr=[lo, hi], fmt="none", ecolor="0.2", lw=0.7, capsize=1.5)
     ax.axhline(1 / 18, color="0.5", ls=":", lw=0.8)
     ax.text(len(rows) - 0.5, 1 / 18 + 0.005, "chance", color="0.4", ha="right", fontsize=6)
-    ax.set_xticks(x, [r[2] for r in rows], fontsize=6)
+    ax.set_xticks(x, [r[2] for r in rows], fontsize=5.5)
     ax.set_ylabel("balanced accuracy"); ax.legend(frameon=False, fontsize=6, ncol=2, loc="upper right")
     fig.tight_layout()
     fig.savefig("report/fig_level3.pdf")

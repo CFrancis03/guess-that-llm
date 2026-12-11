@@ -1,5 +1,42 @@
-\textbf{Result.} DRAFT: Table~\ref{tab:level3} and Fig.~\ref{fig:level3} give the result. Retrained without punctuation, the model reaches \LtNoPunctReBAVal{} on validation, a change of \LtNoPunctReDVal{} \LtNoPunctReDCIVal{}, and \LtNoPunctReBATest{} on test (\LtNoPunctReDTest{} \LtNoPunctReDCITest{}). At test time only, the change is \LtNoPunctTTDVal{} \LtNoPunctTTDCIVal{} on validation and \LtNoPunctTTDTest{} \LtNoPunctTTDCITest{} on test. With punctuation only, the retrained model reaches \LtPunctReBAVal{} on validation and \LtPunctReBATest{} on test, against 0.056 for a guess, and names the right lab \LtPunctReLabPctVal{} of the time. Placeholder sentence to hold the space of the interpretation that follows once the real numbers are in; placeholder sentence to hold the space of the interpretation.
+\textbf{Result.} Table~\ref{tab:level3} and Fig.~\ref{fig:level3} give the result.
 
-\textbf{Answer.} DRAFT one-sentence answer.
+\emph{Punctuation alone carries real signal.} Trained on passages in which every word is \texttt{x}, with
+\LtPunctReFeatures{} features instead of \LtFullFeatures{}, the model reaches \LtPunctReBAVal{} on validation
+and \LtPunctReBATest{} on test. That is \LtPunctOverGuessVal{} times the score of a guess and
+\LtPunctShareOfFullVal{} of the full-text score. It names the right lab for \LtPunctReLabPctVal{} of the
+validation passages, against \LtFullLabPctVal{} with the full text, which fits the typographic habits of the
+labs in Table~\ref{tab:data}.
 
-\textbf{Limits.} DRAFT: the comparison uses one model family, one split of 25 validation and 25 test prompts, and a definition of punctuation as every non-alphanumeric character; lowercasing is applied in all variants, so capitalisation is not tested; the test-time numbers measure reliance of this trained model, not information in the text.
+\emph{But the classifier does not need it.} Retrained without punctuation, the model scores \LtNoPunctReBAVal{}
+on validation, a change of \LtNoPunctReDVal{} whose interval \LtNoPunctReDCIVal{} includes zero, and
+\LtNoPunctReBATest{} on test, a change of \LtNoPunctReDTest{} \LtNoPunctReDCITest{}. The words carry almost
+everything the punctuation carries. The model trained on full text relies on punctuation only a little: when
+punctuation is removed at test time its score changes by \LtNoPunctTTDVal{} \LtNoPunctTTDCIVal{} on validation and
+\LtNoPunctTTDTest{} \LtNoPunctTTDCITest{} on test. Given only punctuation at test time, it falls to
+\LtPunctTTBAVal{}, the level of a guess, and predicts \LtPunctTTTopModel{} for \LtPunctTTTopCount{} of the
+\ValPassages{} validation passages: its decisions rest on the words.
+
+\emph{Siblings.} Among the validation passages whose lab is right, the model is also right for
+\LtFullGivenVal{} with the full text, \LtNoPunctReGivenVal{} without punctuation and \LtPunctReGivenVal{} with
+punctuation only; guessing among the models of the right lab would give about \LtFullBaseVal{}. Punctuation
+therefore helps a little to tell siblings apart, but less than the words do.
+
+\emph{The Claude--GLM confusion is not typography.} The full-text model predicts a GLM model for
+\LtFullFableGlmVal{} of the \LtFablePassages{} \texttt{claude-fable-5} validation passages; retrained without
+punctuation it still does so for \LtNoPunctReFableGlmVal{} (test: \LtFullFableGlmTest{} and
+\LtNoPunctReFableGlmTest{}). My guess in Section~\ref{sec:results} that shared em dashes cause this confusion was wrong.
+
+\emph{Word order.} As a check, I shuffled the words of every passage at test time: the scores are identical
+to the full text (\LtShufTTBAVal{} and \LtShufTTBATest{}), which confirms that Level~0, and with it the MLP,
+cannot use word order.
+
+\textbf{Answer.} No: punctuation alone identifies the lab about half the time, but it is redundant with the
+words, and removing it costs between 0.00 and 0.04 in balanced accuracy, so what gives a model away to this
+classifier is mostly its choice of words.
+
+\textbf{Limits.} The answer holds for one model family, character n-grams with a linear classifier, on one
+split with 25 validation and 25 test prompts; the two splits agree on the direction but not on whether the
+small loss is distinguishable from zero. ``Punctuation'' here means every character that is not a letter, a
+digit or a space, so removing it also breaks contractions and hyphenated words. Text is lowercased in all
+variants, so capitalisation is not tested. The test-time numbers describe what this trained model relies on,
+not how much information the text contains.
